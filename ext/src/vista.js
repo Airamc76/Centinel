@@ -2,6 +2,7 @@
 // entra como texto, nunca como HTML.
 import { ICONOS } from './iconos.js';
 import { enlacesDeInvestigacion } from './investigar.js';
+import { consejoPara, pasosPorSenal } from './recomendaciones.js';
 
 const SVG = 'http://www.w3.org/2000/svg';
 
@@ -14,7 +15,7 @@ function el(etiqueta, atributos = {}, ...hijos) {
   return nodo;
 }
 
-function icono(nombre, clase = '') {
+export function icono(nombre, clase = '') {
   const svg = document.createElementNS(SVG, 'svg');
   svg.setAttribute('viewBox', '0 0 24 24');
   svg.setAttribute('class', `icono ${clase}`);
@@ -33,34 +34,14 @@ export const aLaVista = (valor) => String(valor)
   .slice(0, 400);
 
 const NIVELES = {
-  'sin-senales': {
-    icono: 'shield', titulo: 'Sin señales de riesgo',
-    pagina: 'No encontré señales, pero eso no garantiza que sea seguro. Si llegaste desde un mensaje inesperado, entra al servicio escribiendo su dirección.',
-    enlace: 'Solo revisé la dirección, sin abrir la página, y muchos engaños no se notan ahí. Si no lo esperabas, no lo abras.',
-  },
-  'bajo': {
-    icono: 'info', titulo: 'Riesgo bajo',
-    pagina: 'Hay detalles que conviene mirar. Comprueba que la dirección sea la que esperabas antes de escribir datos.',
-    enlace: 'Hay detalles que conviene mirar. Ábrelo solo si sabes quién lo envió y por qué.',
-  },
-  'medio': {
-    icono: 'triangle-alert', titulo: 'Riesgo medio',
-    pagina: 'Desconfía. No escribas contraseñas ni datos de pago hasta confirmarlo por otro medio.',
-    enlace: 'Desconfía. Antes de abrirlo, confirma por otro medio con quien lo envió.',
-  },
-  'alto': {
-    icono: 'shield-alert', titulo: 'Riesgo alto',
-    pagina: 'No escribas ningún dato. Cierra la pestaña y entra al servicio desde su dirección oficial. Si ya escribiste tu contraseña, cámbiala ahora.',
-    enlace: 'No abras este enlace. Si viene de un servicio que usas, entra desde su dirección oficial.',
-  },
-  'critico': {
-    icono: 'octagon-x', titulo: 'Riesgo crítico',
-    pagina: 'Cierra la pestaña sin escribir nada. Si ya escribiste una contraseña o datos de pago, cambia la contraseña y avisa a tu banco.',
-    enlace: 'No abras este enlace y elimina el mensaje que lo trajo.',
-  },
+  'sin-senales': { icono: 'shield', titulo: 'Sin señales de riesgo' },
+  'bajo': { icono: 'info', titulo: 'Riesgo bajo' },
+  'medio': { icono: 'triangle-alert', titulo: 'Riesgo medio' },
+  'alto': { icono: 'shield-alert', titulo: 'Riesgo alto' },
+  'critico': { icono: 'octagon-x', titulo: 'Riesgo crítico' },
 };
 
-const ETIQUETAS = {
+export const ETIQUETAS = {
   accion: 'Se envía a', dominioPagina: 'Dominio de la página', url: 'Dirección', host: 'Nombre completo',
   seVeComo: 'Se ve como', marca: 'Marca', dominio: 'Dominio', imita: 'Imita a', tecnica: 'Técnica',
   oficial: 'Dominio oficial', dominioReal: 'Dominio real', textoUsado: 'Texto usado', ip: 'IP',
@@ -70,6 +51,8 @@ const ETIQUETAS = {
   icono: 'Ícono', frases: 'Frases', fragmento: 'Fragmento', src: 'Origen', archivo: 'Archivo', servicio: 'Servicio',
   listaDescargada: 'Lista descargada el', tambienEn: 'También en', dominios: 'Dominios', instrucciones: 'Instrucciones',
   registrado: 'Registrado el', antiguedad: 'Antigüedad',
+  donde: 'Dónde', servidor: 'Lo comprobó', spf: 'SPF', dkim: 'DKIM', dmarc: 'DMARC', nombreVisible: 'Nombre visible',
+  direccion: 'Dirección del remitente', responderA: 'Responder a', archivos: 'Archivos', destino: 'Destino',
 };
 
 function valorDeEvidencia(valor) {
@@ -144,7 +127,8 @@ function barraDeEvidencia(resultado) {
 }
 
 function boton(texto, nombreIcono, alPulsar, clase = 'primario') {
-  const nodo = el('button', { type: 'button', class: `boton ${clase}` }, icono(nombreIcono), el('span', {}, texto));
+  const gira = nombreIcono === 'refresh-cw' ? 'gira' : '';
+  const nodo = el('button', { type: 'button', class: `boton ${clase}` }, icono(nombreIcono, gira), el('span', {}, texto));
   nodo.addEventListener('click', alPulsar);
   return nodo;
 }
@@ -165,15 +149,103 @@ function seccionInvestigar(resultado) {
 }
 
 /** Lo que conviene saber aunque no sume puntos. */
-function seccionAvisos(avisos) {
+function seccionAvisos(avisos, esCorreo) {
   if (!avisos?.length) return null;
   return el('section', { class: 'avisos', 'aria-labelledby': 'avisos-titulo' },
-    el('h3', { id: 'avisos-titulo' }, 'Publicidad y rastreo'),
+    el('h3', { id: 'avisos-titulo' }, esCorreo ? 'Para tener en cuenta' : 'Publicidad y rastreo'),
     el('p', { class: 'nota-topes' }, 'No suma puntos al riesgo.'),
     el('ul', {}, avisos.map((a) => el('li', {},
       el('h4', {}, a.titulo),
       el('p', {}, a.texto),
-      el('p', { class: 'dominio' }, aLaVista(a.dominios.join(', ')))))));
+      a.dominios.length ? el('p', { class: 'dominio' }, aLaVista(a.dominios.join(', '))) : null))));
+}
+
+/** Aviso de que el sitio está marcado como de confianza, con la forma de deshacerlo. */
+function notaDeConfianza(nombre, acciones, estado) {
+  if (!nombre) return null;
+  return el('section', { class: 'confianza', 'aria-labelledby': 'confianza-titulo' },
+    el('h3', { id: 'confianza-titulo' }, icono('shield-check'), 'Sitio de confianza'),
+    el('p', {}, 'Marcaste ', el('strong', {}, aLaVista(nombre)), '. Sus señales pesan menos, salvo las trampas activas, y no se compara con listas ni se consulta en línea.'),
+    boton('Dejar de confiar', 'trash-2', () => acciones.dejarDeConfiar(nombre, estado), 'secundario'));
+}
+
+/** Ofrece confiar en el sitio. Con riesgo alto pide una segunda confirmación. */
+function ofrecerConfianza(estado, acciones) {
+  const { resultado } = estado;
+  const nombre = resultado.confianza?.ofrecida;
+  if (!nombre || resultado.senales.length === 0) return null;
+  const caja = el('div', { class: 'ofrecer' });
+  const confiar = () => acciones.confiar(nombre, estado);
+  const inicial = () => boton('Confiar en este sitio', 'shield-check', () => {
+    if (!['alto', 'critico'].includes(resultado.nivel.id)) {
+      confiar();
+      return;
+    }
+    const cancelar = boton('Cancelar', 'arrow-left', () => {
+      const otra = inicial();
+      caja.replaceChildren(otra);
+      otra.focus();
+    }, 'secundario');
+    caja.replaceChildren(el('div', { class: 'confirmar', role: 'group', 'aria-labelledby': 'confirmar-texto' },
+      el('p', { id: 'confirmar-texto' }, 'Este resultado es de riesgo alto. Si el sitio es un engaño, dejarás de ver la advertencia en ', el('strong', {}, aLaVista(nombre)), '.'),
+      cancelar,
+      boton('Sí, confiar', 'shield-check', confiar, 'secundario')));
+    cancelar.focus();
+  }, 'secundario');
+  caja.append(inicial());
+  return caja;
+}
+
+function seccionInforme(estado, acciones) {
+  const mensaje = el('p', { class: 'meta', role: 'status' });
+  const accion = (texto, nombreIcono, formato, clase) => boton(texto, nombreIcono, async () => {
+    mensaje.textContent = await acciones.informe(formato, estado);
+  }, clase);
+  return el('section', { class: 'informe', 'aria-labelledby': 'informe-titulo' },
+    el('h3', { id: 'informe-titulo' }, 'Informe del caso'),
+    el('p', { class: 'nota-topes' }, 'Veredicto, señales con su evidencia, MITRE ATT&CK, indicadores desarmados y acciones recomendadas.'),
+    accion('Copiar informe', 'copy', 'copiar', 'primario'),
+    el('div', { class: 'descargas' },
+      accion('Markdown', 'download', 'markdown', 'secundario'),
+      accion('JSON', 'download', 'json', 'secundario')),
+    mensaje);
+}
+
+const RESULTADO_AUTENTICACION = { pass: 'superado', fail: 'falló', softfail: 'falló (leve)', permerror: 'error', temperror: 'error temporal', neutral: 'neutral' };
+// "none" quiere decir algo distinto en cada método.
+const SIN_COMPROBACION = { spf: 'sin registro', dkim: 'sin firma', dmarc: 'sin política' };
+const resultadoDe = (metodo, valor) => (valor === 'none' ? SIN_COMPROBACION[metodo] : RESULTADO_AUTENTICACION[valor] ?? valor ?? 'sin dato');
+const peso = (bytes) => (bytes < 1024 ? `${bytes} B` : `${(bytes / 1024).toLocaleString('es-419', { maximumFractionDigits: 1 })} KB`);
+
+function datosDelCorreo({ origen, asunto, de, responderA, fecha, autenticacion, cantidadDeEnlaces, adjuntos }) {
+  const filas = [
+    ['Asunto', asunto || 'sin asunto'],
+    ['De', `${de.nombre} <${de.direccion || 'sin dirección'}>`],
+    ['Responder a', responderA.direccion],
+    ['Fecha', fecha],
+    // La vista normal de Gmail no los trae: el aviso de más abajo explica cómo verlos.
+    ...(origen === 'bandeja' ? [] : ['spf', 'dkim', 'dmarc'].map((m) => [m.toUpperCase(), resultadoDe(m, autenticacion?.[m])])),
+    ['Comprobado por', autenticacion ? `${autenticacion.servidor}, según el encabezado del mensaje` : ''],
+    ['Enlaces', String(cantidadDeEnlaces)],
+  ].filter(([, valor]) => valor);
+  return el('section', { class: 'datos-correo', 'aria-labelledby': 'correo-datos-titulo' },
+    el('h3', { id: 'correo-datos-titulo' }, 'Datos del correo'),
+    el('dl', { class: 'evidencia' }, filas.flatMap(([k, v]) => [el('dt', {}, k), el('dd', {}, aLaVista(v))])),
+    adjuntos.length ? el('details', { class: 'senal adjuntos' },
+      el('summary', {}, el('span', { class: 'senal-titulo' }, adjuntos.length === 1 ? '1 adjunto, sin abrir' : `${adjuntos.length} adjuntos, sin abrir`), icono('chevron-down', 'despliegue')),
+      el('div', { class: 'detalle' }, el('dl', { class: 'evidencia' }, adjuntos.flatMap((a) => [
+        el('dt', {}, a.tamano === null ? aLaVista(a.nombre) : `${aLaVista(a.nombre)} · ${peso(a.tamano)}`),
+        el('dd', {}, a.sha256 ? `SHA-256: ${a.sha256}` : 'Sin huella: el adjunto no se descarga.'),
+      ])))) : null);
+}
+
+/** El consejo según el nivel y, si hay señales que lo piden, pasos concretos. */
+function seccionConsejo(resultado, tipo) {
+  const pasos = pasosPorSenal(resultado.senales);
+  return el('section', { class: 'consejo', 'aria-labelledby': 'consejo-titulo' },
+    el('h3', { id: 'consejo-titulo' }, 'Qué hacer'),
+    el('p', {}, consejoPara(resultado.nivel.id, tipo)),
+    pasos.length ? el('ul', {}, pasos.map((p) => el('li', {}, p))) : null);
 }
 
 function notaEnLinea(enLinea) {
@@ -185,16 +257,29 @@ function notaEnLinea(enLinea) {
   return el('p', { class: 'nota-ajuste' }, frases.join(' '));
 }
 
-function vistaResultado({ resultado, tipo }, acciones) {
+const ORIGEN_DEL_CORREO = {
+  archivo: 'Archivo analizado sin abrir enlaces ni adjuntos',
+  pegado: 'Texto pegado, analizado sin abrir enlaces ni adjuntos',
+  original: 'Mensaje original de Gmail, analizado sin abrir enlaces ni adjuntos',
+  bandeja: 'Correo abierto en Gmail, analizado sin descargarlo',
+};
+
+function vistaResultado(estado, acciones) {
+  const { resultado, tipo } = estado;
   const nivel = NIVELES[resultado.nivel.id];
   const esEnlace = tipo === 'enlace';
+  const esCorreo = tipo === 'correo';
   const barra = barraDeEvidencia(resultado);
   const cantidad = resultado.senales.length;
   const solidez = resultado.puntaje ? SOLIDEZ[resultado.solidez] : null;
+  const origen = esEnlace ? 'Enlace analizado sin abrirlo' : esCorreo ? ORIGEN_DEL_CORREO[resultado.correo.origen] : null;
+  // Un correo que está en la pestaña se puede volver a leer; uno traído al panel, no.
+  const enPestana = !esCorreo || ['bandeja', 'original'].includes(resultado.correo.origen);
+  const objeto = esCorreo ? resultado.correo.de.direccion || resultado.dominio : esEnlace ? resultado.url : resultado.dominio;
 
   return [
     el('section', { class: 'veredicto', 'data-nivel': resultado.nivel.id, 'aria-labelledby': 'veredicto-titulo' },
-      esEnlace ? el('p', { class: 'origen' }, 'Enlace analizado sin abrirlo') : null,
+      origen ? el('p', { class: 'origen' }, origen) : null,
       el('div', { class: 'veredicto-cabeza' },
         icono(nivel.icono, 'icono-nivel'),
         el('h2', { id: 'veredicto-titulo', tabindex: '-1' }, nivel.titulo)),
@@ -202,22 +287,27 @@ function vistaResultado({ resultado, tipo }, acciones) {
         el('strong', {}, String(resultado.puntaje)), ' de 100',
         solidez ? ` · ${solidez.resumen}` : null),
       solidez ? el('p', { class: 'nota-solidez' }, solidez.explicacion) : null,
-      el('p', { class: 'dominio' }, aLaVista(esEnlace ? resultado.url : resultado.dominio)),
+      el('p', { class: 'dominio' }, aLaVista(objeto)),
       barra.nodo,
       notaEnLinea(resultado.enLinea),
       resultado.ajuste ? el('p', { class: 'nota-ajuste' }, `El tramo punteado suma ${resultado.ajuste.puntos} puntos: ${resultado.ajuste.motivo}`) : null),
-    el('section', { class: 'consejo', 'aria-labelledby': 'consejo-titulo' },
-      el('h3', { id: 'consejo-titulo' }, 'Qué hacer'),
-      el('p', {}, esEnlace ? nivel.enlace : nivel.pagina)),
+    notaDeConfianza(resultado.confianza?.guardada, acciones, estado),
+    seccionConsejo(resultado, tipo),
+    esCorreo ? datosDelCorreo(resultado.correo) : null,
     cantidad ? el('section', { 'aria-labelledby': 'senales-titulo' },
       el('h3', { id: 'senales-titulo' }, cantidad === 1 ? '1 señal' : `${cantidad} señales`),
       resultado.senales.some((s) => s.aporte < s.peso)
-        ? el('p', { class: 'nota-topes' }, 'Algunas suman menos de su peso porque el puntaje tiene topes.') : null,
+        ? el('p', { class: 'nota-topes' }, resultado.confianza?.guardada
+          ? 'Suman menos de su peso porque confiaste en el sitio o por los topes del puntaje.'
+          : 'Algunas suman menos de su peso porque el puntaje tiene topes.') : null,
       el('ol', { class: 'senales' }, resultado.senales.map((s, i) => filaDeSenal(s, i, barra.resaltar)))) : null,
-    seccionAvisos(resultado.avisos),
-    seccionInvestigar(resultado),
+    seccionAvisos(resultado.avisos, esCorreo),
+    seccionInforme(estado, acciones),
+    seccionInvestigar(esCorreo ? { url: `http://${resultado.dominio}/` } : resultado),
     el('div', { class: 'acciones' },
-      boton(esEnlace ? 'Analizar esta página' : 'Analizar de nuevo', 'refresh-cw', acciones.analizar, 'secundario')),
+      !enPestana ? boton('Volver a la pestaña', 'arrow-left', acciones.volver, 'secundario')
+        : boton(esEnlace ? 'Analizar esta página' : 'Analizar de nuevo', 'refresh-cw', acciones.analizar, 'secundario'),
+      ofrecerConfianza(estado, acciones)),
   ];
 }
 
@@ -231,13 +321,22 @@ function vistaMensaje(nombreIcono, titulo, texto, accion) {
 
 const VISTAS = {
   inicial: (_, a) => vistaMensaje('mouse-pointer-click', 'Sin analizar',
-    'Haz clic en el ícono de Centinel en la barra del navegador para revisar esta pestaña. También puedes analizar un enlace con el clic derecho.',
+    'Haz clic en el ícono de Centinel en la barra del navegador para revisar esta pestaña o el correo que tengas abierto en Gmail. También puedes analizar un enlace con el clic derecho.',
     boton('Analizar esta pestaña', 'refresh-cw', a.analizar)),
   analizando: (e) => [
-    vistaMensaje('shield', e.tipo === 'enlace' ? 'Analizando el enlace…' : 'Analizando la página…', 'Esto tarda unos instantes.'),
+    vistaMensaje('shield', { enlace: 'Analizando el enlace…', correo: 'Analizando el correo…' }[e.tipo] ?? 'Analizando la página…', 'Esto tarda unos instantes.'),
     el('div', { class: 'esqueleto', 'aria-hidden': 'true' }, el('span'), el('span'), el('span')),
   ],
   listo: vistaResultado,
+  'sin-correo': (_, a) => vistaMensaje('mail', 'No encontré un correo abierto',
+    'Abre un mensaje en Gmail y vuelve a intentarlo. Si ya está abierto, usa "Mostrar original" en el menú del mensaje y haz clic en el ícono de Centinel.',
+    boton('Intentar de nuevo', 'refresh-cw', a.analizar)),
+  'correo-invalido': (e, a) => vistaMensaje('file-x', 'No se pudo leer el correo',
+    {
+      grande: 'Supera los 10 MB. Centinel analiza correos de hasta ese tamaño.',
+      pegado: 'No parece el mensaje original. Copia todo desde la primera línea, incluidas las líneas del encabezado.',
+    }[e.motivo] ?? 'No parece un correo en formato .eml.',
+    boton('Volver a la pestaña', 'arrow-left', a.volver, 'secundario')),
   'sin-permiso': () => vistaMensaje('lock', 'Falta tu permiso para esta pestaña',
     'Por privacidad, Centinel solo lee una página cuando se lo pides. Haz clic en su ícono en la barra del navegador.'),
   'no-analizable': () => vistaMensaje('file-x', 'Esto no se puede analizar',

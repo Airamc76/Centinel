@@ -1,5 +1,6 @@
 // Páginas de práctica servidas en tu equipo, para ver la advertencia sin visitar sitios maliciosos.
 // Uso: npm run practica   →   http://localhost:4200/
+import { readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { pathToFileURL } from 'node:url';
 
@@ -31,7 +32,14 @@ export const PAGINAS = {
 <p><a href="/falsa">Página de acceso sospechosa</a></p>
 <p><a href="/comando">Falsa verificación que pide pegar un comando</a></p>
 <p><a href="/alerta">Falsa alerta de virus</a></p>
-<p><a href="/normal">Página sin señales</a></p>`),
+<p><a href="/normal">Página sin señales</a></p>
+<h2>Correos de práctica</h2>
+<p>Sin descargar: abre uno, selecciona todo, cópialo y pégalo en "Analizar un correo" del panel.</p>
+<p><a href="/practica-sospechoso.txt">Correo sospechoso (texto)</a></p>
+<p><a href="/practica-normal.txt">Correo normal (texto)</a></p>
+<p>Como archivo, para elegirlo o arrastrarlo:
+<a href="/practica-sospechoso.eml" download>sospechoso (.eml)</a> ·
+<a href="/practica-normal.eml" download>normal (.eml)</a></p>`),
   // Solo imitan el texto del engaño: no copian nada al portapapeles ni descargan archivos.
   '/comando': plantilla('Verificación (ejemplo)', `<h1>Verificación humana (ejemplo)</h1>
 <p><strong>Es una práctica: no sigas estos pasos.</strong></p>
@@ -56,9 +64,21 @@ export const PAGINAS = {
 <p><a href="/">Volver</a></p>`),
 };
 
+const CORREOS = /^\/(practica-(?:sospechoso|normal))\.(eml|txt)$/;
+
 export function servir(puerto = 4200) {
   const servidor = createServer((pedido, respuesta) => {
-    const html = PAGINAS[new URL(pedido.url, 'http://localhost').pathname];
+    const ruta = new URL(pedido.url, 'http://localhost').pathname;
+    const correo = CORREOS.exec(ruta);
+    if (correo) {
+      const [, nombre, formato] = correo;
+      respuesta.writeHead(200, formato === 'eml'
+        ? { 'content-type': 'message/rfc822', 'content-disposition': `attachment; filename="${nombre}.eml"` }
+        : { 'content-type': 'text/plain; charset=utf-8' });
+      respuesta.end(readFileSync(new URL(`./fixtures/correos/${nombre}.eml`, import.meta.url)));
+      return;
+    }
+    const html = PAGINAS[ruta];
     respuesta.writeHead(html ? 200 : 404, { 'content-type': 'text/html; charset=utf-8' });
     respuesta.end(html ?? '');
   });

@@ -18,6 +18,28 @@
   </header>
   <main id="vista" aria-busy="false"></main>
   <p id="anuncio" class="solo-lectores" role="status"></p>
+  <section class="correo" aria-labelledby="correo-titulo">
+    <h2 id="correo-titulo">Analizar un correo</h2>
+    <p>En Gmail, abre el mensaje y haz clic en el ícono de Centinel. No hace falta descargar nada.</p>
+    <label class="interruptor">
+      <input type="checkbox" role="switch" id="correo-automatico" aria-describedby="correo-automatico-ayuda">
+      <span>Revisar los correos de Gmail al abrirlos</span>
+    </label>
+    <p id="correo-automatico-ayuda">El ícono te advierte sin que hagas clic. Chrome pedirá permiso solo para mail.google.com; el mensaje se analiza en tu equipo.</p>
+    <p id="correo-automatico-estado" class="aviso" role="status"></p>
+    <details class="senal otras-formas">
+      <summary><span class="senal-titulo">Pegar el mensaje o usar un archivo</span></summary>
+      <div class="detalle">
+        <label for="correo-texto">Mensaje original</label>
+        <p id="correo-texto-ayuda">Sirve con cualquier correo y revisa SPF, DKIM y DMARC. Abre "Mostrar original" o "Ver origen", copia todo y pégalo aquí.</p>
+        <textarea id="correo-texto" rows="4" spellcheck="false" autocomplete="off" aria-describedby="correo-texto-ayuda"></textarea>
+        <button type="button" id="correo-pegado" class="boton secundario"><span>Analizar texto pegado</span></button>
+        <p id="correo-ayuda">Si ya tienes un archivo .eml, elígelo o arrástralo al panel.</p>
+        <button type="button" id="correo-boton" class="boton secundario" aria-describedby="correo-ayuda"><span>Elegir archivo .eml</span></button>
+        <input type="file" id="correo-archivo" accept=".eml,message/rfc822" hidden>
+      </div>
+    </details>
+  </section>
   <section class="opciones" aria-label="Opciones">
     <div class="opcion">
     <label class="interruptor">
@@ -41,12 +63,16 @@
       <input type="checkbox" role="switch" id="consultas" aria-describedby="consultas-ayuda">
       <span>Consultar servicios en línea</span>
     </label>
-    <p id="consultas-ayuda">Envía el nombre del sitio analizado a Cloudflare (DNS de seguridad) y a rdap.org (antigüedad). No envía la dirección completa ni el contenido. Con el análisis automático, incluye los sitios que visitas.</p>
+    <p id="consultas-ayuda">Envía el nombre del sitio analizado a Cloudflare (DNS de seguridad) y a rdap.org, que consulta al registro del dominio (antigüedad). No envía la dirección completa ni el contenido. Con el análisis automático, incluye los sitios que visitas.</p>
     <p id="consultas-estado" class="aviso" role="status"></p>
+    </div>
+    <div class="opcion" id="confianza-opcion" hidden>
+      <h2 id="confianza-lista-titulo">Sitios de confianza</h2>
+      <ul id="confianza-lista" aria-labelledby="confianza-lista-titulo"></ul>
     </div>
   </section>
   <footer>
-    <p>El análisis ocurre en tu navegador. Solo se envía el nombre de un sitio si activas las consultas en línea.</p>
+    <p>El análisis ocurre en tu navegador. Solo se envía el nombre de un sitio si activas las consultas en línea. Los correos nunca se envían.</p>
   </footer>
   <script type="module" src="src/panel.js"></script>
 </body>

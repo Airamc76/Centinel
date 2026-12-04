@@ -32,7 +32,7 @@ function pegarComando(p, contenido) {
     },
     confianza: script ? 'alta' : 'media',
     attack: ['T1204.004'],
-    categoria: 'pagina',
+    categoria: 'engano',
   })];
 }
 
@@ -54,7 +54,7 @@ function falsaAlerta(p, contenido) {
     evidencia: { frases: [aviso[0], presion[0]] },
     confianza: 'media',
     attack: ['T1566.004', 'T1204'],
-    categoria: 'pagina',
+    categoria: 'engano',
   })];
 }
 
@@ -69,7 +69,7 @@ function ceboDeNotificaciones(p, contenido) {
     evidencia: { fragmento: fragmentoDe(contenido, cebo) },
     confianza: 'media',
     attack: ['T1204'],
-    categoria: 'pagina',
+    categoria: 'engano',
   })];
 }
 
@@ -87,7 +87,7 @@ function falsaActualizacion(p, contenido) {
     evidencia: { fragmento: fragmentoDe(contenido, aviso), archivo },
     confianza: 'media',
     attack: ['T1189', 'T1036'],
-    categoria: 'pagina',
+    categoria: 'engano',
   })];
 }
 
@@ -103,7 +103,7 @@ function mineroEnLaPagina(p) {
       evidencia: { fragmento: script.slice(hallazgo.index, hallazgo.index + 120) },
       confianza: 'alta',
       attack: ['T1496.001'],
-      categoria: 'pagina',
+      categoria: 'engano',
     })];
   }
   return [];

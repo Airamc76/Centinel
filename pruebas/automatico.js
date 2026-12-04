@@ -7,6 +7,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
+import { ABIERTO, LISTA, PAGINAS_GMAIL } from './fixtures/gmail.js';
 
 const PELIGROSA = 'https://paypa1-seguro.xyz/ingreso';
 const TRANQUILA = 'https://jardin-de-ejemplo.com/';
@@ -34,7 +35,8 @@ before(async () => {
     args: [`--disable-extensions-except=${copia}`, `--load-extension=${copia}`],
   });
   await contexto.route('http*://**/*', (ruta) => {
-    const html = PAGINAS[ruta.request().url()];
+    const direccion = ruta.request().url().split('#')[0];
+    const html = PAGINAS[direccion] ?? PAGINAS_GMAIL[direccion];
     return html ? ruta.fulfill({ contentType: 'text/html; charset=utf-8', body: html }) : ruta.abort();
   });
   fondo = contexto.serviceWorkers()[0] ?? await contexto.waitForEvent('serviceworker', { timeout: 15000 });
@@ -77,12 +79,12 @@ async function esperar(leer, condicion, que) {
   assert.fail(`${que}: ${JSON.stringify(valor)?.slice(0, 300)}`);
 }
 
-async function conmutar(encender) {
+async function conmutar(encender, nombre = 'Analizar cada página al abrirla') {
   const panel = await contexto.newPage();
   const fallos = [];
   panel.on('pageerror', (e) => fallos.push(e.message));
   await panel.goto(`chrome-extension://${idExtension}/panel.html`);
-  const interruptor = panel.getByRole('switch', { name: 'Analizar cada página al abrirla' });
+  const interruptor = panel.getByRole('switch', { name: nombre });
   assert.equal(await interruptor.isChecked(), !encender);
   await interruptor.focus();
   await panel.keyboard.press('Space');
@@ -146,6 +148,39 @@ test('al desactivarlo deja de analizar', async () => {
   await conmutar(false);
   const { pagina, id } = await abrir(PELIGROSA);
   await pausa(2000);
+  assert.equal(await estadoDe(id), null);
+  await pagina.close();
+});
+
+const CORREOS = 'Revisar los correos de Gmail al abrirlos';
+
+test('con la revisión de correos, abrir un mensaje en Gmail basta para advertir', async () => {
+  await conmutar(true, CORREOS);
+  const { pagina, id } = await abrir(LISTA);
+  await pausa(3500);
+  assert.equal(await estadoDe(id), null);
+
+  await pagina.evaluate((url) => { location.href = url; }, ABIERTO);
+  const estado = await esperar(() => estadoDe(id), (e) => e?.estado === 'listo', 'no revisó el mensaje');
+  assert.equal(estado.resultado.correo.origen, 'bandeja');
+  await esperar(() => iconoDe(id), (i) => i.insignia === 'CRIT' && /advertencia/.test(i.titulo), 'sin advertencia');
+
+  await pagina.evaluate(() => { location.hash = '#inbox'; });
+  await esperar(() => estadoDe(id), (e) => e === null, 'conservó el mensaje anterior');
+  await esperar(() => iconoDe(id), (i) => i.insignia === '', 'sigue la advertencia');
+  await pagina.close();
+
+  // Solo mira la bandeja: las demás páginas siguen sin leerse.
+  const otra = await abrir(PELIGROSA);
+  await pausa(2000);
+  assert.equal(await estadoDe(otra.id), null);
+  await otra.pagina.close();
+});
+
+test('al desactivar la revisión de correos deja de mirar la bandeja', async () => {
+  await conmutar(false, CORREOS);
+  const { pagina, id } = await abrir(ABIERTO);
+  await pausa(2500);
   assert.equal(await estadoDe(id), null);
   await pagina.close();
 });

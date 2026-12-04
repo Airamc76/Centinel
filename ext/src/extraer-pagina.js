@@ -35,16 +35,21 @@ export function extraerPagina() {
       if (sombra && raices.length < MAX.raices) raices.push(sombra);
     }
   }
-  const todos = (selector, maximo) => {
+  const todos = (selector, maximo, sirve = () => true) => {
     const lista = [];
     for (const raiz of raices) {
       const clase = raiz === document ? Document : DocumentFragment;
       for (const el of clase.prototype.querySelectorAll.call(raiz, selector)) {
         if (lista.length >= maximo) return lista;
-        lista.push(el);
+        if (sirve(el)) lista.push(el);
       }
     }
     return lista;
+  };
+  // Cuando hay demasiados, se toman los primeros y los últimos: rellenar el principio no esconde el resto.
+  const extremos = (selector, maximo, sirve) => {
+    const lista = todos(selector, MAX.elementos, sirve);
+    return lista.length > maximo ? [...lista.slice(0, Math.ceil(maximo / 2)), ...lista.slice(-Math.floor(maximo / 2))] : lista;
   };
 
   const estaOculto = (el) => {
@@ -67,11 +72,23 @@ export function extraerPagina() {
     return formularios.get(form);
   };
 
+  // Solo campos de HTML que la persona pueda llenar: una página puede crear un "input" de otra clase
+  // para que la lectura falle, o poner cientos de relleno delante del que importa.
+  const SIN_DATOS = ['hidden', 'submit', 'button', 'image', 'reset', 'checkbox', 'radio'];
+  const tipoDeCampo = (c) => {
+    if (c instanceof HTMLTextAreaElement) return 'textarea';
+    return c instanceof HTMLInputElement ? leer(HTMLInputElement, 'type', c) : null;
+  };
+  const sirveComoCampo = (c) => tipoDeCampo(c) !== null && !SIN_DATOS.includes(tipoDeCampo(c));
+  const campos = new Set([
+    ...todos('input[type="password" i], input[autocomplete^="cc-" i]', MAX.campos, sirveComoCampo),
+    ...todos('input, textarea', MAX.campos, sirveComoCampo),
+  ]);
+
   const sueltos = [];
-  for (const campo of todos('input, textarea', MAX.campos)) {
-    const clase = campo instanceof HTMLTextAreaElement ? HTMLTextAreaElement : HTMLInputElement;
-    const tipo = clase === HTMLTextAreaElement ? 'textarea' : leer(HTMLInputElement, 'type', campo);
-    if (['hidden', 'submit', 'button', 'image', 'reset', 'checkbox', 'radio'].includes(tipo)) continue;
+  for (const campo of Array.from(campos).slice(0, MAX.campos)) {
+    const tipo = tipoDeCampo(campo);
+    const clase = tipo === 'textarea' ? HTMLTextAreaElement : HTMLInputElement;
     const etiquetas = Array.from(leer(clase, 'labels', campo) ?? []).slice(0, 3).map(textoDe);
     const dato = {
       tipo,
@@ -101,23 +118,24 @@ export function extraerPagina() {
   const TIPOS = { script: 'script', iframe: 'marco', xmlhttprequest: 'pedido', fetch: 'pedido', beacon: 'pedido' };
   for (const r of performance.getEntriesByType('resource')) anotar(r.name, TIPOS[r.initiatorType] ?? 'otro');
 
-  const cuerpo = Document.prototype.querySelector.call(document, 'body');
+  // Se usan los accesores del documento: un "body" o un "title" de otra clase no reemplazan a los reales.
+  const cuerpo = leer(Document, 'body', document);
+  const raiz = leer(Document, 'documentElement', document);
+  // Se lee desde la raíz, porque lo que se cuelga fuera del cuerpo también se ve.
   // De una página muy larga se guarda el principio y el final: las ventanas superpuestas suelen ir al final.
-  const completo = cuerpo ? String(textoDe(cuerpo)).slice(0, 400000).replace(/\s+/g, ' ').trim() : '';
+  const completo = raiz ? String(textoDe(raiz)).slice(0, 400000).replace(/\s+/g, ' ').trim() : '';
   const visible = completo.length > MAX.texto
     ? `${completo.slice(0, MAX.texto - 6000)} ${completo.slice(-5999)}` : completo;
-  const raiz = leer(Document, 'documentElement', document);
-  const titulo = Document.prototype.querySelector.call(document, 'title');
 
   return {
     url: location.href,
     tipo: leer(Document, 'contentType', document),
-    titulo: titulo ? recortar(leer(Node, 'textContent', titulo)) : '',
+    titulo: recortar(leer(Document, 'title', document)),
     encabezados: todos('h1, h2', 20).map((h) => recortar(textoDe(h), 200)),
     texto: visible,
     formularios: [...formularios.values()],
     camposSueltos: sueltos,
-    enlaces: todos('a[href], area[href]', MAX.enlaces).map((a) => ({
+    enlaces: extremos('a[href], area[href]', MAX.enlaces).map((a) => ({
       texto: recortar(textoDe(a), 200),
       href: absoluta(atributo(a, 'href')),
       descarga: atributo(a, 'download') !== null,
@@ -129,12 +147,11 @@ export function extraerPagina() {
     })),
     iconos: todos('link[rel~="icon" i], link[rel="apple-touch-icon" i]', 10)
       .map((l) => absoluta(atributo(l, 'href') ?? '')),
-    marcos: todos('iframe', MAX.marcos).map((f) => ({
+    marcos: extremos('iframe', MAX.marcos).map((f) => ({
       src: atributo(f, 'src') ? absoluta(atributo(f, 'src')) : '',
       oculto: estaOculto(f),
     })),
-    scripts: todos('script:not([src])', MAX.scripts)
-      .filter((s) => !/json|template|importmap/i.test(atributo(s, 'type') ?? ''))
+    scripts: extremos('script:not([src])', MAX.scripts, (s) => !/json|template|importmap/i.test(atributo(s, 'type') ?? ''))
       .map((s) => leer(Node, 'textContent', s).slice(0, MAX.largoScript)),
     recursos: [...recursos.values()],
     manejadores: [raiz, cuerpo].filter(Boolean).flatMap((el) => ['oncontextmenu', 'onselectstart']

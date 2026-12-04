@@ -158,7 +158,7 @@ function faviconAjeno(p, u, datos) {
   return [];
 }
 
-function urgencia(p, datos) {
+export function urgencia(p, datos) {
   const contenido = normalizar(`${p.titulo} ${p.encabezados.join(' ')} ${p.texto}`);
   const frases = datos.urgencia.filter((f) => contenido.includes(f)).slice(0, 3);
   if (frases.length === 0) return [];

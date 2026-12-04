@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { analizarEnlace, analizarPagina } from '../../ext/src/analizar.js';
 import { enlacesDeInvestigacion } from '../../ext/src/investigar.js';
 import { crearIndice, enIndice, estadoDeLista, FUENTES } from '../../ext/src/lista-amenazas.js';
+import { textoAcotado } from '../../ext/src/red.js';
 import { datos } from './datos.js';
 
 const indice = crearIndice(`# comentario
@@ -141,4 +142,21 @@ test('no se ofrece investigar nombres ni direcciones internas', () => {
   for (const url of ['http://localhost:4200/', 'http://192.168.0.1/', 'http://servidor/', 'http://panel.empresa.local/', 'http://[::1]/']) {
     assert.equal(enlacesDeInvestigacion(url), null, url);
   }
+});
+
+test('una descarga sin fin se corta al pasar el tope, sin juntarla entera en memoria', async () => {
+  let enviados = 0;
+  let cancelada = false;
+  const respuesta = new Response(new ReadableStream({
+    pull(c) {
+      enviados++;
+      c.enqueue(new Uint8Array(1024));
+      if (enviados > 5000) c.close();
+    },
+    cancel() { cancelada = true; },
+  }));
+  await assert.rejects(textoAcotado(respuesta, 10 * 1024), /demasiado grande/);
+  assert.ok(cancelada);
+  assert.ok(enviados < 20, String(enviados));
+  assert.equal(await textoAcotado(new Response('ejemplo.com\n'), 1024), 'ejemplo.com\n');
 });

@@ -19,7 +19,7 @@ beforeEach(() => {
   globalThis.fetch = async (url, opciones) => {
     pedidos.push({ url, opciones });
     const [estado, cuerpo] = respuestas[url.startsWith(DNS_SEGURO) ? 'dns' : 'rdap'] ?? [200, {}];
-    return { ok: estado < 400, status: estado, json: async () => cuerpo };
+    return new Response(JSON.stringify(cuerpo), { status: estado });
   };
 });
 afterEach(() => {

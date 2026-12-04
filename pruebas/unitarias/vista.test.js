@@ -4,13 +4,14 @@ import { readFileSync } from 'node:fs';
 import { aLaVista } from '../../ext/src/vista.js';
 
 test('el panel muestra los caracteres invisibles en lugar de obedecerlos', () => {
-  assert.equal(aLaVista('factura‮gpj.exe'), 'factura[U+202E]gpj.exe');
-  assert.equal(aLaVista('Pay​Pal'), 'Pay[U+200B]Pal');
+  assert.equal(aLaVista('factura\u202Egpj.exe'), 'factura[U+202E]gpj.exe');
+  assert.equal(aLaVista('Pay\u200BPal'), 'Pay[U+200B]Pal');
   assert.equal(aLaVista('a'.repeat(5000)).length, 400);
 });
 
 test('el panel nunca inserta HTML', () => {
-  for (const archivo of ['vista.js', 'panel.js', 'fondo.js', 'automatico.js', 'lista-amenazas.js', 'investigar.js', 'consultas.js']) {
+  for (const archivo of ['vista.js', 'panel.js', 'fondo.js', 'automatico.js', 'lista-amenazas.js', 'investigar.js', 'consultas.js',
+    'informe.js', 'confianza.js', 'extraer-correo.js', 'correo/analizar.js', 'correo/eml.js', 'correo/html.js', 'correo/validar.js', 'red.js', 'recomendaciones.js']) {
     const codigo = readFileSync(new URL(`../../ext/src/${archivo}`, import.meta.url), 'utf8');
     assert.doesNotMatch(codigo, /innerHTML|outerHTML|insertAdjacentHTML|document.write/, archivo);
   }

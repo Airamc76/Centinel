@@ -1,6 +1,8 @@
 // Listas públicas de dominios peligrosos: opcionales y apagadas por defecto. Se descargan enteras y se
 // comparan en el equipo, así que lo que la persona visita no sale del navegador. Ninguna pide clave.
 
+import { textoAcotado } from './red.js';
+
 const GITHUB = 'https://raw.githubusercontent.com';
 const HAGEZI = `${GITHUB}/hagezi/dns-blocklists/main/wildcard`;
 
@@ -114,8 +116,7 @@ export async function estadoDeLista() {
 async function descargar(fuente) {
   const respuesta = await fetch(fuente.url, { credentials: 'omit', referrerPolicy: 'no-referrer', cache: 'no-cache' });
   if (!respuesta.ok) throw new Error(`${fuente.nombre} respondió ${respuesta.status}`);
-  const texto = await respuesta.text();
-  if (texto.length > MAXIMO_BYTES) throw new Error(`${fuente.nombre}: la lista es demasiado grande`);
+  const texto = await textoAcotado(respuesta, MAXIMO_BYTES);
   const indice = crearIndice(texto);
   if (indice.length < fuente.minimo) throw new Error(`${fuente.nombre}: la lista está incompleta`);
   return indice;

@@ -28,6 +28,18 @@ export const PESOS = Object.freeze({
   // Consultas en línea (solo si la persona las activa)
   'bloqueado-por-dns': 60,
   'dominio-nuevo': 20,
+  // Correo (.eml)
+  'correo-adjunto-disfrazado': 55,
+  'correo-adjunto-ejecutable': 45,
+  'correo-remitente-suplanta-marca': 35,
+  'correo-dmarc-falla': 35,
+  'correo-nombre-con-otra-direccion': 30,
+  'correo-adjunto-con-macros': 30,
+  'correo-formulario': 25,
+  'correo-adjunto-html': 25,
+  'correo-spf-dkim-falla': 15,
+  'correo-responder-a-otro-dominio': 15,
+  'correo-adjunto-comprimido': 8,
   // Contenido de la página
   'formulario-credenciales-externo': 35,
   'formulario-credenciales-http': 25,

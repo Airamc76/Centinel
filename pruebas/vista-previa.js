@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 import { extname, join, normalize } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { analizarEnlace, analizarPagina } from '../ext/src/analizar.js';
+import { analizarCorreo, analizarCorreoAbierto } from '../ext/src/correo/analizar.js';
 import { datos } from './unitarias/datos.js';
 
 const EXTENSION = fileURLToPath(new URL('../ext/', import.meta.url));
@@ -13,7 +14,17 @@ const TIPOS = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
 const clave = { formularios: [{ accion: 'https://colector-datos.top/recibir/credenciales.php', campos: [{ tipo: 'password' }] }] };
 const pagina = (url, extra = {}, opciones) => ({ estado: 'listo', tipo: 'pagina', resultado: analizarPagina({ url, ...extra }, datos, opciones) });
 
+const correo = await analizarCorreo(readFileSync(new URL('./fixtures/correos/practica-sospechoso.eml', import.meta.url)), datos);
+
 export const ESTADOS = {
+  correo: { estado: 'listo', tipo: 'correo', resultado: correo },
+  'correo-invalido': { estado: 'correo-invalido', tipo: 'correo' },
+  'sin-correo': { estado: 'sin-correo', tipo: 'correo' },
+  bandeja: { estado: 'listo', tipo: 'correo', resultado: analizarCorreoAbierto({
+    asunto: 'Tu cuenta será suspendida', de: { nombre: 'PayPal', direccion: 'avisos@correo-seguro.xyz' }, fecha: 'vie, 4 dic, 10:00',
+    texto: 'Entra hoy mismo.', enlaces: [{ texto: 'www.paypal.com', href: 'https://paypa1-seguro.xyz/x' }], adjuntos: ['factura.pdf.exe'],
+  }, datos) },
+  confiado: pagina('https://paypa1-seguro.xyz/ingreso', { titulo: 'PayPal - Iniciar sesión', ...clave }, { dominiosConfianza: ['paypa1-seguro.xyz'] }),
   inicial: null,
   analizando: { estado: 'analizando', tipo: 'pagina' },
   'sin-senales': pagina('https://www.ejemplo.com/'),
@@ -25,7 +36,7 @@ export const ESTADOS = {
     enlaces: [{ texto: 'www.paypal.com', href: 'https://paypa1-seguro.xyz/otro' }],
   }),
   largo: pagina(`http://paypal.com.verificar.${'subdominio-larguisimo.'.repeat(6)}paypa1-seguro-cuenta-verificacion.xyz/${'ruta'.repeat(80)}`, {
-    titulo: 'PayPal‮ ' + 'palabra'.repeat(40), texto: 'tu cuenta será suspendida', ...clave,
+    titulo: 'PayPal\u202E ' + 'palabra'.repeat(40), texto: 'tu cuenta será suspendida', ...clave,
     camposSueltos: [{ nombre: 'cvv' }, { autocompletar: 'cc-number' }, { pista: 'frase de recuperación' }],
     scripts: [`eval(atob("${'A'.repeat(300)}")); document.oncontextmenu = () => { return false }`],
     marcos: [{ src: 'https://rastreo-oculto.com/x', oculto: true }], iconos: ['https://www.paypalobjects.com/favicon.ico'],
@@ -52,12 +63,12 @@ function simulacion(nombre, automatico) {
   window.chrome = {
     windows: { getCurrent: async () => ({ id: 1 }) },
     tabs: { query: async () => [{ id: 1 }], onActivated: { addListener() {} } },
-    runtime: { sendMessage: async () => {} },
+    runtime: { sendMessage: async () => {}, getManifest: () => ({ version: 'vista' }) },
     permissions: { contains: async () => true, request: async () => true, remove: async () => true, onRemoved: { addListener() {} } },
     storage: {
       session: { get: async (k) => ({ [k]: ${estado} ?? undefined }), onChanged: { addListener() {} } },
       local: {
-        valores: { automatico: ${automatico}, consultas: ${automatico}, lista: ${automatico} ? { activa: true, fuentes: { phishing: { cantidad: 392164, fecha: '2026-12-04T12:00:00Z' }, amenazas: { cantidad: 137609, fecha: '2026-12-04T15:00:00Z' } } } : undefined },
+        valores: { confianza: ${nombre === 'confiado' ? "['paypa1-seguro.xyz']" : '[]'}, automatico: ${automatico}, consultas: ${automatico}, lista: ${automatico} ? { activa: true, fuentes: { phishing: { cantidad: 392164, fecha: '2026-12-04T12:00:00Z' }, amenazas: { cantidad: 137609, fecha: '2026-12-04T15:00:00Z' } } } : undefined },
         get: async function (k) { return { [k]: this.valores[k] }; },
         set: async function (v) { Object.assign(this.valores, v); },
         onChanged: { addListener() {} },

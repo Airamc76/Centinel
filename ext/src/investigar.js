@@ -9,8 +9,17 @@ const IPV4 = /^(\d{1,3}\.){3}\d{1,3}$/;
 /** Un nombre o dirección que tiene sentido mencionar a un servicio externo. */
 export const esNombrePublico = (host) => host.includes('.') && !host.startsWith('[') && !INTERNOS.test(host) && !esIPPrivada(host);
 
+/** El nombre del sitio de una dirección, o null si no es válida. */
+function hostDe(direccion) {
+  try {
+    return new URL(direccion).hostname.replace(/\.$/, '');
+  } catch {
+    return null;
+  }
+}
+
 export function enlacesDeInvestigacion(direccion) {
-  const host = URL.parse(direccion)?.hostname.replace(/\.$/, '');
+  const host = hostDe(direccion);
   if (!host || !esNombrePublico(host)) return null;
   const ip = IPV4.test(host);
   const valor = encodeURIComponent(host);

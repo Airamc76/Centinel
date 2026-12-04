@@ -1,0 +1,22 @@
+Authentication-Results: mx.example.org; spf=fail smtp.mailfrom=example.net; dkim=none; dmarc=fail header.from=example.net
+From: "soporte@example.com" <avisos@example.net>
+Reply-To: cobranzas@example.org
+To: persona@example.com
+Subject: =?utf-8?B?VHUgY3VlbnRhIHNlcsOhIHN1c3BlbmRpZGEgKGVqZW1wbG8gZGUgcHLDoWN0aWNhKQ==?=
+Date: Fri, 04 Dec 2026 10:00:00 +0000
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="limite"
+
+--limite
+Content-Type: text/html; charset=utf-8
+Content-Transfer-Encoding: quoted-printable
+
+<p>Ejemplo de pr=C3=A1ctica. Tu cuenta ser=C3=A1 suspendida en 24 horas.</p>
+<p><a href=3D"http://example.net/ingreso">www.example.com</a></p>
+--limite
+Content-Type: application/octet-stream; name="factura.pdf.exe"
+Content-Disposition: attachment; filename="factura.pdf.exe"
+Content-Transfer-Encoding: base64
+
+QXJjaGl2byBkZSBwcsOhY3RpY2EgZGUgQ2VudGluZWwuIE5vIGVzIHVuIHByb2dyYW1hLg==
+--limite--

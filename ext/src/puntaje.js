@@ -11,7 +11,7 @@ export const NIVELES = Object.freeze([
 
 export const nivelDe = (puntaje) => NIVELES.findLast((n) => puntaje >= n.desde);
 
-const IMITAN_UNA_MARCA = new Set(['marca-suplantada', 'typosquatting', 'homografo-idn']);
+const IMITAN_UNA_MARCA = new Set(['marca-suplantada', 'typosquatting', 'homografo-idn', 'correo-remitente-suplanta-marca']);
 
 const SOLIDEZ = Object.freeze({ alta: 'solida', media: 'moderada', baja: 'debil' });
 
@@ -30,15 +30,18 @@ function solidezDe(senales, total) {
  * Cada señal vuelve con su `aporte` real después de topes y rebajas. La suma de los aportes más el
  * `ajuste` por combinación es el puntaje, para que la interfaz muestre de dónde sale cada punto.
  *
- * contexto = { confiable: boolean, pideContrasena: boolean }
+ * contexto = { confiable: boolean, elegida: boolean, pideContrasena: boolean }
+ *
+ * `confiable`: dominio de una marca conocida, se rebaja el contenido. `elegida`: la persona confió en el
+ * sitio, se rebaja todo salvo las trampas activas, porque un sitio de confianza puede estar comprometido.
  */
-export function puntuar(senales, { confiable = false, pideContrasena = false } = {}) {
+export function puntuar(senales, { confiable = false, elegida = false, pideContrasena = false } = {}) {
   const usado = new Map();
   const usadoDebil = new Map();
   let total = 0;
 
   const conAporte = [...senales].sort((a, b) => b.peso - a.peso).map((s) => {
-    const rebajada = confiable && s.categoria === 'pagina';
+    const rebajada = elegida ? s.categoria !== 'engano' : confiable && s.categoria === 'pagina';
     let aporte = rebajada ? Math.round(s.peso * R.factorConfianza) : s.peso;
     const debil = s.peso <= R.pesoDebil;
     if (debil) aporte = Math.min(aporte, R.topeDebilesPorCategoria - (usadoDebil.get(s.categoria) ?? 0));
@@ -50,7 +53,7 @@ export function puntuar(senales, { confiable = false, pideContrasena = false } =
     return { ...s, aporte, solidez: rebajada ? 'debil' : SOLIDEZ[s.confianza] };
   });
 
-  const suplanta = !confiable && pideContrasena && senales.some((s) => IMITAN_UNA_MARCA.has(s.id));
+  const suplanta = !confiable && !elegida && pideContrasena && senales.some((s) => IMITAN_UNA_MARCA.has(s.id));
   const ajuste = suplanta ? Math.max(0, R.minimoPorSuplantacion - total) : 0;
   const puntaje = total + ajuste;
 

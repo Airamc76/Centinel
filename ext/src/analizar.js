@@ -1,5 +1,6 @@
 // Punto de entrada del análisis: junta los detectores y calcula el veredicto.
 import { descomponerURL } from './dominio.js';
+import { claveDeConfianza, entradaDeConfianza } from './confianza.js';
 import { detectarAvisos } from './detectores/avisos.js';
 import { detectarEnganos } from './detectores/enganos.js';
 import { detectarEnLista, detectarRecursos, revisarRecursos } from './detectores/lista.js';
@@ -9,10 +10,16 @@ import { detectarTextoVsDestino, detectarURL } from './detectores/url.js';
 import { puntuar } from './puntaje.js';
 import { validarPagina } from './validar-pagina.js';
 
-function esDeConfianza(u, datos, propios) {
-  if (!u.dominioRegistrado) return false;
-  return propios.includes(u.dominioRegistrado)
-    || datos.marcas.some((m) => m.dominios.includes(u.dominioRegistrado));
+/** Cómo se trata un dominio y qué puede hacer la persona al respecto. */
+function confianzaDe(u, datos, propios) {
+  const guardada = entradaDeConfianza(u, propios) ?? null;
+  return {
+    contexto: {
+      elegida: Boolean(guardada),
+      confiable: datos.marcas.some((m) => m.dominios.includes(u.dominioRegistrado)),
+    },
+    resumen: { guardada, ofrecida: guardada ? null : claveDeConfianza(u, datos) },
+  };
 }
 
 /** Qué se pudo preguntar en línea, para que el panel lo diga. */
@@ -36,19 +43,18 @@ export function analizarPagina(crudo, datos, { dominiosConfianza = [], lista = n
   const enganos = detectarEnganos(pagina);
   // Un minero escrito en la página y otro cargado desde fuera son el mismo problema.
   const recursos = detectarRecursos(terceros).filter((s) => !enganos.some((e) => e.id === s.id));
+  const confianza = confianzaDe(u, datos, dominiosConfianza);
   return {
     analizable: true,
     url: u.href,
     dominio: u.dominioRegistrado ?? u.host,
+    confianza: confianza.resumen,
     enLinea: resumenEnLinea(consultas),
     avisos: detectarAvisos(pagina, datos, terceros.publicidad),
     ...puntuar([
       ...detectarEnLista(pagina.url, datos, lista, dominiosConfianza), ...detectarReputacion(consultas),
       ...detectarURL(pagina.url, datos), ...contenido.senales, ...enganos, ...recursos,
-    ], {
-      confiable: esDeConfianza(u, datos, dominiosConfianza),
-      pideContrasena: contenido.pideContrasena,
-    }),
+    ], { ...confianza.contexto, pideContrasena: contenido.pideContrasena }),
   };
 }
 
@@ -56,16 +62,16 @@ export function analizarPagina(crudo, datos, { dominiosConfianza = [], lista = n
 export function analizarEnlace(href, datos, { texto = '', dominiosConfianza = [], lista = null, consultas = null } = {}) {
   const u = descomponerURL(href, datos.listaSufijos);
   if (!u) return { analizable: false };
+  const confianza = confianzaDe(u, datos, dominiosConfianza);
   return {
     analizable: true,
     url: u.href,
     dominio: u.dominioRegistrado ?? u.host,
+    confianza: confianza.resumen,
     enLinea: resumenEnLinea(consultas),
     ...puntuar([
       ...detectarEnLista(href, datos, lista, dominiosConfianza), ...detectarReputacion(consultas),
       ...detectarURL(href, datos), ...detectarTextoVsDestino({ texto, href }, datos),
-    ], {
-      confiable: esDeConfianza(u, datos, dominiosConfianza),
-    }),
+    ], confianza.contexto),
   };
 }

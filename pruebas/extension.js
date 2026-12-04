@@ -7,6 +7,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
+import { ABIERTO, GMAIL, LISTA, ORIGINAL, PAGINAS_GMAIL } from './fixtures/gmail.js';
 
 const EXTENSION = fileURLToPath(new URL('../ext', import.meta.url));
 const SITIO = 'https://paypa1-seguro.xyz/ingreso';
@@ -33,7 +34,8 @@ before(async () => {
     args: [`--disable-extensions-except=${EXTENSION}`, `--load-extension=${EXTENSION}`, '--enable-unsafe-extension-debugging'],
   });
   await contexto.route('http*://**/*', (ruta) => {
-    const html = PAGINAS[ruta.request().url()];
+    const direccion = ruta.request().url().split('#')[0];
+    const html = PAGINAS[direccion] ?? PAGINAS_GMAIL[direccion];
     return html ? ruta.fulfill({ contentType: 'text/html; charset=utf-8', body: html }) : ruta.abort();
   });
   fondo = contexto.serviceWorkers()[0] ?? await contexto.waitForEvent('serviceworker', { timeout: 15000 });
@@ -331,6 +333,130 @@ test('las consultas en línea vienen apagadas; activadas, avisan de un bloqueo d
   await panel.bringToFront();
   await panel.getByRole('switch', { name: 'Consultar servicios en línea' }).uncheck();
   await panel.getByText(/^Desactivadas/).waitFor();
+  await panel.close();
+  await pagina.close();
+});
+
+test('confiar en un sitio corrige el resultado, pide confirmar si es grave y se puede deshacer', async () => {
+  const { pagina, id } = await abrir(SITIO);
+  await pulsarIcono(SITIO);
+  const antes = (await esperarEstado(id, 'listo')).resultado;
+  const { panel, fallos } = await abrirPanelComoPagina(id);
+  await panel.getByRole('button', { name: 'Confiar en este sitio' }).click();
+  // Con riesgo alto no basta un clic.
+  assert.deepEqual(await fondo.evaluate(async () => (await chrome.storage.local.get('confianza')).confianza ?? []), []);
+  await panel.getByRole('button', { name: 'Sí, confiar' }).click();
+  const despues = await esperar(() => estadoDe(id), (e) => e?.estado === 'listo' && e.resultado.confianza.guardada, 'no volvió a analizar');
+  assert.ok(despues.resultado.puntaje < antes.puntaje);
+  await panel.getByRole('heading', { name: 'Sitio de confianza' }).waitFor();
+  await panel.getByRole('button', { name: 'Dejar de confiar en paypa1-seguro.xyz' }).click();
+  await panel.getByRole('heading', { name: 'Sitios de confianza' }).waitFor({ state: 'hidden' });
+  await panel.getByRole('button', { name: 'Analizar de nuevo' }).click();
+  await esperar(() => estadoDe(id), (e) => e?.estado === 'listo' && e.resultado.puntaje === antes.puntaje, 'siguió confiando');
+  assert.deepEqual(fallos, []);
+  await panel.close();
+  await pagina.close();
+});
+
+const CORREO = fileURLToPath(new URL('./fixtures/correos/practica-sospechoso.eml', import.meta.url));
+
+test('un correo .eml se analiza en el panel y su informe se copia y se descarga', async () => {
+  const { pagina, id } = await abrir(SITIO);
+  const { panel, fallos } = await abrirPanelComoPagina(id);
+  const pedidos = [];
+  panel.on('request', (r) => r.url().startsWith('http') && pedidos.push(r.url()));
+  await panel.locator('#correo-archivo').setInputFiles(CORREO);
+  await panel.getByRole('heading', { name: 'Riesgo crítico' }).waitFor();
+  const texto = await panel.locator('main').textContent();
+  for (const parte of ['Archivo analizado sin abrir', 'factura.pdf.exe', 'DMARC', 'SHA-256', 'T1566.001']) assert.ok(texto.includes(parte), parte);
+  assert.equal(await panel.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
+
+  await panel.getByRole('button', { name: 'Copiar informe' }).click();
+  await panel.getByText(/^Informe copiado/).waitFor();
+  const [descarga] = await Promise.all([panel.waitForEvent('download'), panel.getByRole('button', { name: 'JSON' }).click()]);
+  assert.match(descarga.suggestedFilename(), /^centinel-example\.net-\d{8}-\d{4}\.json$/);
+  const informe = JSON.parse(readFileSync(await descarga.path(), 'utf8'));
+  assert.equal(informe.tipo, 'correo');
+  assert.ok(informe.ioc.some((i) => i.tipo === 'sha256'));
+
+  await panel.getByRole('button', { name: 'Volver a la pestaña' }).click();
+  await panel.getByRole('heading', { name: 'Sin analizar' }).waitFor();
+  await panel.locator('#correo-archivo').setInputFiles({ name: 'nota.eml', mimeType: 'message/rfc822', buffer: Buffer.from('hola') });
+  await panel.getByRole('heading', { name: 'No se pudo leer el correo' }).waitFor();
+  // Al pedir el análisis de la pestaña, el panel vuelve a mostrarla.
+  await pagina.bringToFront();
+  await pulsarIcono(SITIO);
+  await panel.getByRole('heading', { name: 'Riesgo crítico' }).waitFor();
+  await panel.getByRole('button', { name: 'Analizar de nuevo' }).waitFor();
+  assert.deepEqual(pedidos, []);
+  assert.deepEqual(fallos, []);
+  await panel.close();
+  await pagina.close();
+});
+
+test('en Gmail, el ícono analiza el mensaje abierto sin descargarlo', async () => {
+  const { pagina, id } = await abrir(ABIERTO);
+  await pagina.getByText('Entra hoy mismo').waitFor();
+  await pulsarIcono(ABIERTO);
+  const estado = await esperarEstado(id, 'listo');
+  assert.equal(estado.tipo, 'correo');
+  const { correo, senales } = estado.resultado;
+  assert.equal(correo.origen, 'bandeja');
+  // Lo que el cuerpo imita no cuenta como remitente ni como adjunto.
+  assert.equal(correo.de.direccion, 'avisos@correo-seguro.xyz');
+  assert.deepEqual(correo.adjuntos.map((a) => a.nombre), ['factura.pdf.exe']);
+  for (const senal of ['correo-remitente-suplanta-marca', 'correo-adjunto-disfrazado', 'texto-vs-destino']) {
+    assert.ok(senales.some((s) => s.id === senal), senal);
+  }
+  await esperar(() => insigniaDe(id), (t) => t === 'CRIT', 'sin insignia');
+  const { panel, fallos } = await abrirPanelComoPagina(id);
+  await panel.getByText('Correo abierto en Gmail, analizado sin descargarlo').waitFor();
+  await panel.getByRole('button', { name: 'Analizar de nuevo' }).waitFor();
+  assert.ok(!(await panel.locator('main').textContent()).includes('SPF:'));
+  assert.deepEqual(fallos, []);
+  await panel.close();
+
+  // Al salir del mensaje, el resultado deja de valer aunque el documento sea el mismo.
+  await pagina.bringToFront();
+  await pagina.evaluate(() => { location.hash = '#inbox'; });
+  await esperar(() => estadoDe(id), (e) => e === null, 'conservó el resultado de otro mensaje');
+  await pagina.close();
+});
+
+test('en Gmail sin un mensaje abierto lo dice, y en "Mostrar original" revisa la autenticación', async () => {
+  const lista = await abrir(LISTA);
+  await pulsarIcono(LISTA);
+  await esperarEstado(lista.id, 'sin-correo');
+  const { panel, fallos } = await abrirPanelComoPagina(lista.id);
+  await panel.getByRole('heading', { name: 'No encontré un correo abierto' }).waitFor();
+  assert.deepEqual(fallos, []);
+  await panel.close();
+  await lista.pagina.close();
+
+  const original = await abrir(ORIGINAL);
+  await pulsarIcono(ORIGINAL);
+  const estado = await esperarEstado(original.id, 'listo');
+  assert.equal(estado.resultado.correo.origen, 'original');
+  assert.equal(estado.resultado.correo.autenticacion.dmarc, 'fail');
+  assert.match(estado.resultado.correo.adjuntos[0].sha256, /^[0-9a-f]{64}$/);
+  await original.pagina.close();
+});
+
+test('el mensaje original se puede pegar en el panel, sin archivos', async () => {
+  const { pagina, id } = await abrir(SITIO);
+  const { panel, fallos } = await abrirPanelComoPagina(id);
+  await panel.getByText('Pegar el mensaje o usar un archivo').click();
+  const caja = panel.getByRole('textbox', { name: 'Mensaje original' });
+  await caja.fill('esto no es un correo');
+  await panel.getByRole('button', { name: 'Analizar texto pegado' }).click();
+  await panel.getByText(/^No parece el mensaje original/).waitFor();
+  await caja.fill(readFileSync(CORREO, 'utf8'));
+  await panel.getByRole('button', { name: 'Analizar texto pegado' }).click();
+  await panel.getByRole('heading', { name: 'Riesgo crítico' }).waitFor();
+  await panel.getByText('Texto pegado, analizado sin abrir enlaces ni adjuntos').waitFor();
+  assert.equal(await caja.inputValue(), '');
+  assert.equal(await panel.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
+  assert.deepEqual(fallos, []);
   await panel.close();
   await pagina.close();
 });

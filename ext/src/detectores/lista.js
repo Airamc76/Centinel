@@ -4,6 +4,7 @@
 
 import { fechaEnTexto } from './fecha.js';
 import { senal } from './senal.js';
+import { entradaDeConfianza } from '../confianza.js';
 import { descomponerURL } from '../dominio.js';
 import { FUENTES } from '../lista-amenazas.js';
 
@@ -41,7 +42,7 @@ const nombreDe = (id) => FUENTES.find((f) => f.id === id).nombre;
 export function candidatosDeLista(u, datos, dominiosConfianza = []) {
   if (!u) return [];
   const registrado = u.dominioRegistrado;
-  if (registrado && (dominiosConfianza.includes(registrado) || datos.marcas.some((m) => m.dominios.includes(registrado)))) {
+  if (entradaDeConfianza(u, dominiosConfianza) || datos.marcas.some((m) => m.dominios.includes(registrado))) {
     return [];
   }
   const compartidos = new Set([...datos.excepcionesLista, ...datos.acortadores, ...datos.alojamientos]);
