@@ -1,0 +1,29 @@
+name: Falsa alarma o engaño no detectado
+description: Un resultado de Centinel que no coincide con lo que esperabas
+labels: [detección]
+body:
+  - type: markdown
+    attributes:
+      value: >
+        No pegues direcciones maliciosas activas ni datos personales. Escribe las direcciones
+        desarmadas, como hxxps://sitio[.]com. El informe que genera Centinel ya sale así.
+  - type: dropdown
+    id: caso
+    attributes:
+      label: Qué pasó
+      options:
+        - Marcó como riesgoso algo legítimo
+        - No detectó un engaño
+    validations:
+      required: true
+  - type: textarea
+    id: informe
+    attributes:
+      label: Informe de Centinel
+      description: Pulsa "Copiar informe" y pégalo aquí, después de quitar los datos personales.
+    validations:
+      required: true
+  - type: textarea
+    id: motivo
+    attributes:
+      label: Por qué crees que está mal

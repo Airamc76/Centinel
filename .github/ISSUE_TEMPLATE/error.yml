@@ -1,0 +1,22 @@
+name: Error de funcionamiento
+description: Algo falla en la extensión
+labels: [bug]
+body:
+  - type: input
+    id: version
+    attributes:
+      label: Versión de Centinel y de Chrome
+    validations:
+      required: true
+  - type: textarea
+    id: pasos
+    attributes:
+      label: Pasos para reproducirlo
+    validations:
+      required: true
+  - type: textarea
+    id: esperado
+    attributes:
+      label: Qué esperabas y qué pasó
+    validations:
+      required: true
