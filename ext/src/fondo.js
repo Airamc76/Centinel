@@ -5,6 +5,7 @@ import { automaticoActivo, CLAVE_AUTOMATICO, ORIGENES } from './automatico.js';
 import { cargarDatos } from './cargar-datos.js';
 import { consultar, consultasActivas } from './consultas.js';
 import { claveDe, ICONO_NORMAL, ICONOS_ALERTA, INSIGNIAS } from './estado.js';
+import { motivoDelFallo, seFue } from './fallos.js';
 import { extraerPagina, textoDelEnlace } from './extraer-pagina.js';
 import { obtenerLista } from './lista-amenazas.js';
 
@@ -21,13 +22,21 @@ function nuevoTurno(idPestana) {
   return () => turnos.get(idPestana) === turno;
 }
 
+// setIcon avisa de una pestaña ya cerrada por runtime.lastError aunque se use como promesa: hay que leerlo.
+const ponerIcono = (detalle) => new Promise((listo) => {
+  chrome.action.setIcon(detalle, () => {
+    void chrome.runtime.lastError;
+    listo();
+  });
+});
+
 async function pintarIcono(idPestana, estado) {
   // El análisis de un enlace no cambia lo que el ícono dice sobre la página.
   if (estado?.tipo === 'enlace') return;
   const nivel = estado?.resultado?.nivel ?? null;
   const insignia = nivel ? INSIGNIAS[nivel.id] : null;
   const alerta = nivel ? ICONOS_ALERTA[nivel.id] : null;
-  await chrome.action.setIcon({ tabId: idPestana, path: alerta ?? ICONO_NORMAL });
+  await ponerIcono({ tabId: idPestana, path: alerta ?? ICONO_NORMAL });
   await chrome.action.setBadgeText({ tabId: idPestana, text: insignia?.texto ?? '' });
   if (insignia) {
     await chrome.action.setBadgeBackgroundColor({ tabId: idPestana, color: insignia.color });
@@ -52,10 +61,14 @@ async function guardar(idPestana, estado) {
   await pintarIcono(idPestana, estado).catch(() => {});
 }
 
-async function olvidar(idPestana) {
-  // Un análisis en curso deja de valer.
+/** Borra lo guardado de una pestaña. Un análisis en curso deja de valer. */
+async function descartar(idPestana) {
   turnos.delete(idPestana);
   await chrome.storage.session.remove(claveDe(idPestana));
+}
+
+async function olvidar(idPestana) {
+  await descartar(idPestana);
   await pintarIcono(idPestana, null).catch(() => {});
 }
 
@@ -72,12 +85,6 @@ async function consultasPara(direccion, datos) {
     console.warn('Centinel: no se pudo consultar en línea.', error.message);
     return null;
   });
-}
-
-function motivoDelFallo(error, url) {
-  if (/gallery|chrome:\/\/|chrome-extension|error page|cannot be scripted/i.test(error.message)) return 'no-analizable';
-  if (/cannot access|permission/i.test(error.message)) return url ? 'no-analizable' : 'sin-permiso';
-  return 'error';
 }
 
 async function analizarPestana(idPestana, url) {
@@ -98,6 +105,10 @@ async function analizarPestana(idPestana, url) {
         : { estado: 'no-analizable' };
     }
   } catch (error) {
+    if (seFue(error)) {
+      if (vigente()) await olvidar(idPestana);
+      return;
+    }
     estado = { estado: motivoDelFallo(error, url) };
     if (estado.estado === 'error') console.error('Centinel:', error);
   }
@@ -200,7 +211,8 @@ chrome.tabs.onActivated.addListener(({ tabId }) => programarRevision(tabId));
 chrome.tabs.onRemoved.addListener((idPestana) => {
   clearTimeout(pendientes.get(idPestana));
   pendientes.delete(idPestana);
-  olvidar(idPestana);
+  // La pestaña ya no existe: no hay ícono que restaurar.
+  descartar(idPestana);
 });
 
 // Al activar la función se revisa lo que ya está a la vista.

@@ -319,6 +319,31 @@ test('las consultas en línea vienen apagadas; activadas, avisan de un bloqueo d
   await pagina.close();
 });
 
+// Estos avisos solo aparecen en la página de errores de Chrome: se leen directamente del proceso de fondo.
+test('cerrar pestañas, incluso a mitad de un análisis, no deja errores en Chrome', async () => {
+  const destino = (await objetivos()).find((t) => t.type === 'service_worker' && t.url.includes(idExtension));
+  const { sessionId } = await cdp.send('Target.attachToTarget', { targetId: destino.targetId, flatten: false });
+  const avisos = [];
+  const recibir = (e) => {
+    const mensaje = JSON.parse(e.message);
+    if (e.sessionId === sessionId && mensaje.method === 'Log.entryAdded') avisos.push(mensaje.params.entry.text);
+  };
+  cdp.on('Target.receivedMessageFromTarget', recibir);
+  await cdp.send('Target.sendMessageToTarget', { sessionId, message: JSON.stringify({ id: 1, method: 'Log.enable' }) });
+  await new Promise((r) => setTimeout(r, 500));
+  avisos.length = 0;
+
+  const { pagina } = await abrir(SITIO);
+  await pagina.close();
+  const otra = await abrir(SITIO);
+  await pulsarIcono(SITIO);
+  await otra.pagina.close();
+  await new Promise((r) => setTimeout(r, 1500));
+  cdp.off('Target.receivedMessageFromTarget', recibir);
+  await cdp.send('Target.detachFromTarget', { sessionId });
+  assert.deepEqual(avisos.filter((a) => /lastError|No tab with id/.test(a)), []);
+});
+
 test('el proceso de fondo no registró errores', () => {
   assert.deepEqual(errores, []);
 });
