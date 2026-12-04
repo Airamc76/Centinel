@@ -37,14 +37,18 @@ export const ESTADOS = {
   error: { estado: 'error', tipo: 'pagina' },
 };
 
-function simulacion(nombre) {
+function simulacion(nombre, automatico) {
   const estado = JSON.stringify(ESTADOS[nombre]).replace(/</g, '\\u003c');
   return `<script>
   window.chrome = {
     windows: { getCurrent: async () => ({ id: 1 }) },
     tabs: { query: async () => [{ id: 1 }], onActivated: { addListener() {} } },
     runtime: { sendMessage: async () => {} },
-    storage: { session: { get: async (k) => ({ [k]: ${estado} ?? undefined }), onChanged: { addListener() {} } } },
+    permissions: { contains: async () => true, request: async () => true, remove: async () => true, onRemoved: { addListener() {} } },
+    storage: {
+      session: { get: async (k) => ({ [k]: ${estado} ?? undefined }), onChanged: { addListener() {} } },
+      local: { valor: ${automatico}, get: async function () { return { automatico: this.valor }; }, set: async function (v) { this.valor = v.automatico; }, onChanged: { addListener() {} } },
+    },
   };
   </script>`;
 }
@@ -58,7 +62,7 @@ export function servir(puerto = 4173) {
       if (ruta === 'panel.html') {
         const nombre = url.searchParams.get('estado') ?? 'critico';
         if (!(nombre in ESTADOS)) throw new Error('estado desconocido');
-        cuerpo = cuerpo.toString().replace('</head>', `${simulacion(nombre)}\n</head>`);
+        cuerpo = cuerpo.toString().replace('</head>', `${simulacion(nombre, url.searchParams.get('automatico') === '1')}\n</head>`);
       }
       respuesta.writeHead(200, { 'content-type': `${TIPOS[extname(ruta)] ?? 'application/octet-stream'}; charset=utf-8` });
       respuesta.end(cuerpo);

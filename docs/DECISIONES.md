@@ -35,6 +35,12 @@ Se guarda por pestaña junto con el identificador del documento. Cuando la pesta
 - Los caracteres invisibles o que invierten la lectura se muestran con su código.
 - Las fuentes y los íconos viajan dentro de la extensión.
 
+## 2026-12-04 · Advertencia automática opcional
+- Para advertir sin clic hace falta leer cualquier página. Se pide como permiso opcional, apagado por defecto, y se devuelve al desactivarlo.
+- Para gastar poco: solo la pestaña visible, 800 ms después de cargar, sin repetir si ya hay resultado para esa dirección. Se descartaron un script fijo en cada página y un observador de cambios.
+- El ícono cambia de forma desde "Medio" y no en "Bajo", que también aparece en sitios legítimos.
+- No se abre el panel solo: Chrome lo permite únicamente tras un gesto de la persona.
+
 ## 2026-12-04 · "Evidencia" en lugar de "confianza"
 "Riesgo alto · confianza alta" se podía leer como "sitio muy confiable". Ahora se muestra la solidez de la evidencia con una frase que la explica. Además, antes bastaba una señal de confianza alta para marcar todo el veredicto; ahora cuenta de dónde salen los puntos.
 

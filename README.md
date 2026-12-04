@@ -14,6 +14,10 @@ Requiere Chrome 116 o superior.
 ## Uso
 - **Una página:** haz clic en el ícono de Centinel. Se abre el panel lateral con el veredicto y el ícono muestra el nivel.
 - **Un enlace:** clic derecho sobre él y **Analizar enlace con Centinel**. No se abre.
+- **Advertencia automática (opcional):** en el panel, activa **Analizar cada página al abrirla** y acepta el permiso de Chrome. Desde "Medio", el ícono cambia a un triángulo, un escudo o un octágono sin que hagas clic.
+
+### Probarlo sin riesgo
+`npm run practica` sirve en tu equipo una página de acceso sospechosa y otra sin señales en http://localhost:4200/.
 
 ## Qué funciona hoy
 
@@ -23,7 +27,8 @@ Requiere Chrome 116 o superior.
 | Análisis del contenido de una página | Listo |
 | Puntaje, nivel y solidez de la evidencia | Listo |
 | Panel lateral, insignia y menú contextual | Listo |
-| Opciones: dominios de confianza y análisis automático | Pendiente |
+| Advertencia automática en el ícono (opcional) | Listo |
+| Lista propia de dominios de confianza | Pendiente |
 | Consultas de antigüedad del dominio y certificados | Pendiente |
 | Correos de Gmail | Pendiente (v0.2) |
 | Informe tipo SOC con IOC | Pendiente (v0.3) |
@@ -31,7 +36,7 @@ Requiere Chrome 116 o superior.
 ## Cómo funciona
 
 ```
-clic en el ícono → extraer-pagina.js → validación → detectores de URL y de página → puntaje → panel lateral
+clic en el ícono o página recién abierta → extraer-pagina.js → validación → detectores de URL y de página → puntaje → panel lateral
 ```
 
 Todo corre en el navegador. Lo que llega desde la página se trata como no confiable: se lee sin ejecutar su código y se valida campo por campo.
@@ -92,11 +97,15 @@ Medición del 4 de diciembre de 2026 con 5.000 URL de phishing y 5.000 dominios 
 - No ve formularios que envían los datos solo por JavaScript ni contenido dentro de marcos de otros dominios.
 - Las marcas protegidas son una lista corta, con foco en Argentina y servicios globales. Una marca que no está no se reconoce.
 - El texto dentro de imágenes no se analiza.
-- Después de pasar a otro sitio hay que volver a hacer clic en el ícono: es la consecuencia de no pedir acceso permanente a las páginas.
+- Sin la advertencia automática, después de pasar a otro sitio hay que volver a hacer clic en el ícono.
+- La advertencia automática no bloquea: aparece alrededor de un segundo después de que la página termina de cargar y no revisa los cambios posteriores. Para eso está **Analizar de nuevo**.
 - El panel todavía no se probó con un lector de pantalla.
 
 ## Privacidad y permisos
-No envía nada: el análisis ocurre en tu navegador, y solo lee una pestaña cuando se lo pides. Cada permiso está justificado en [docs/PERMISOS.md](docs/PERMISOS.md). Ninguna función pide cuenta, clave ni servicio de pago.
+No envía nada: el análisis ocurre en tu navegador. Solo lee una pestaña cuando se lo pides, salvo que actives la advertencia automática, que viene apagada. Cada permiso está justificado en [docs/PERMISOS.md](docs/PERMISOS.md). Ninguna función pide cuenta, clave ni servicio de pago.
+
+## Consumo
+La advertencia automática solo revisa la pestaña que estás mirando, una vez que terminó de cargar, y no repite el trabajo si ya tiene el resultado. No deja nada ejecutándose dentro de la página. En un equipo de escritorio, leer y analizar una página de prueba de 300 bloques toma unos 13 ms, y una de 8.000 bloques, unos 40 ms.
 
 ## Pruebas
 Con Node.js 22 o superior:

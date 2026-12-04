@@ -40,6 +40,9 @@ Referencias:                 https://primer.style (densidad y estados) · https:
 - Señal: fila desplegable (`details`) con título, peso, explicación, evidencia en mono y enlace a ATT&CK.
 - Íconos por nivel: sin señales `shield`, bajo `info`, medio `triangle-alert`, alto `shield-alert`, crítico `octagon-x`.
 
+- Interruptor del análisis automático: casilla con `role="switch"`; la posición de la perilla indica el estado además del color.
+- Ícono de la barra desde "Medio": triángulo ámbar (`!`), escudo naranja (`!`) y octágono rojo (`×`), con la etiqueta de texto del nivel.
+
 ## Excepciones declaradas
 ninguna
 

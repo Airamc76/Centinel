@@ -18,6 +18,14 @@
   </header>
   <main id="vista" aria-busy="false"></main>
   <p id="anuncio" class="solo-lectores" role="status"></p>
+  <section class="automatico" aria-labelledby="automatico-titulo">
+    <label class="interruptor">
+      <input type="checkbox" role="switch" id="automatico" aria-describedby="automatico-ayuda">
+      <span id="automatico-titulo">Analizar cada página al abrirla</span>
+    </label>
+    <p id="automatico-ayuda">El ícono te advierte sin que hagas clic. Chrome te pedirá permiso para leer las páginas; el análisis sigue ocurriendo en tu navegador.</p>
+    <p id="automatico-estado" role="status"></p>
+  </section>
   <footer>
     <p>El análisis ocurre en tu navegador. No se envía nada.</p>
   </footer>

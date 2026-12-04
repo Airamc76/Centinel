@@ -13,7 +13,7 @@ Versión del documento: 2026-12-04 · Autor del proyecto: Airam Crespo
 
 ### v0.1 — Análisis de página y enlaces (base del proyecto)
 - Botón en la barra que abre el **panel lateral** y analiza la pestaña activa a pedido.
-- **Insignia en el ícono** con el nivel (texto corto, no solo color) cuando el análisis automático está activado en Opciones.
+- **Insignia en el ícono** con el nivel (texto corto, no solo color) y forma de advertencia desde "Medio", sin clic, cuando la persona activa el análisis automático en el panel.
 - Detectores locales de página y de URL (sección 3.1 y 3.2).
 - Puntaje 0–100, nivel (Sin señales / Bajo / Medio / Alto / Crítico) y solidez de la evidencia.
 - Lista de señales con: título, explicación en lenguaje simple, evidencia exacta (el fragmento, la URL, el valor), peso y técnica ATT&CK.
@@ -135,6 +135,7 @@ ext/
   src/analizar.js        junta detectores y puntaje
   src/cargar-datos.js    lee las listas una sola vez
   src/vista.js           dibuja el panel (sin APIs de la extensión)
+  src/automatico.js      permiso opcional del análisis automático
   src/estado.js, iconos.js
   src/dominio.js         Public Suffix List, normalización, punycode, distancia de edición
   src/consultas.js       clientes de RDAP y crt.sh (con caché)

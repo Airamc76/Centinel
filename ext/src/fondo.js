@@ -1,21 +1,31 @@
-// Proceso de fondo: recibe el clic en el ícono y el menú del clic derecho, analiza y guarda el resultado.
+// Proceso de fondo: analiza a pedido (ícono y menú del clic derecho) y, si la persona lo activa, cada
+// página que mira. Guarda el resultado y lo muestra en el ícono.
 import { analizarEnlace, analizarPagina } from './analizar.js';
+import { automaticoActivo, CLAVE_AUTOMATICO, ORIGENES } from './automatico.js';
 import { cargarDatos } from './cargar-datos.js';
-import { claveDe, INSIGNIAS } from './estado.js';
+import { claveDe, ICONO_NORMAL, ICONOS_ALERTA, INSIGNIAS } from './estado.js';
 import { extraerPagina, textoDelEnlace } from './extraer-pagina.js';
 
 const MENU_ENLACE = 'analizar-enlace';
+// Margen para que las páginas que se arman al cargar terminen, y para no analizar redirecciones.
+const ESPERA_AUTOMATICO = 800;
 const turnos = new Map();
+const pendientes = new Map();
+let ultimoTurno = 0;
 
 function nuevoTurno(idPestana) {
-  const turno = (turnos.get(idPestana) ?? 0) + 1;
+  const turno = ++ultimoTurno;
   turnos.set(idPestana, turno);
   return () => turnos.get(idPestana) === turno;
 }
 
-async function pintarInsignia(idPestana, estado) {
-  const nivel = estado?.tipo === 'pagina' ? estado.resultado?.nivel : null;
+async function pintarIcono(idPestana, estado) {
+  // El análisis de un enlace no cambia lo que el ícono dice sobre la página.
+  if (estado?.tipo === 'enlace') return;
+  const nivel = estado?.resultado?.nivel ?? null;
   const insignia = nivel ? INSIGNIAS[nivel.id] : null;
+  const alerta = nivel ? ICONOS_ALERTA[nivel.id] : null;
+  await chrome.action.setIcon({ tabId: idPestana, path: alerta ?? ICONO_NORMAL });
   await chrome.action.setBadgeText({ tabId: idPestana, text: insignia?.texto ?? '' });
   if (insignia) {
     await chrome.action.setBadgeBackgroundColor({ tabId: idPestana, color: insignia.color });
@@ -24,21 +34,27 @@ async function pintarInsignia(idPestana, estado) {
   await chrome.action.setTitle({
     tabId: idPestana,
     title: nivel
-      ? `Centinel: nivel ${nivel.nombre} (${estado.resultado.puntaje} de 100)`
+      ? `Centinel: ${alerta ? 'advertencia, ' : ''}nivel ${nivel.nombre} (${estado.resultado.puntaje} de 100)`
       : 'Analizar esta pestaña con Centinel',
   });
+}
+
+async function leerEstado(idPestana) {
+  const clave = claveDe(idPestana);
+  return (await chrome.storage.session.get(clave))[clave];
 }
 
 async function guardar(idPestana, estado) {
   await chrome.storage.session.set({ [claveDe(idPestana)]: estado });
   // La pestaña puede haberse cerrado mientras se analizaba.
-  await pintarInsignia(idPestana, estado).catch(() => {});
+  await pintarIcono(idPestana, estado).catch(() => {});
 }
 
 async function olvidar(idPestana) {
+  // Un análisis en curso deja de valer.
   turnos.delete(idPestana);
   await chrome.storage.session.remove(claveDe(idPestana));
-  await pintarInsignia(idPestana, null).catch(() => {});
+  await pintarIcono(idPestana, null).catch(() => {});
 }
 
 function motivoDelFallo(error, url) {
@@ -49,7 +65,7 @@ function motivoDelFallo(error, url) {
 
 async function analizarPestana(idPestana, url) {
   const vigente = nuevoTurno(idPestana);
-  await guardar(idPestana, { estado: 'analizando', tipo: 'pagina' });
+  await guardar(idPestana, { estado: 'analizando', tipo: 'pagina', direccion: url });
   let estado;
   try {
     if (url && !/^https?:/i.test(url)) {
@@ -58,14 +74,14 @@ async function analizarPestana(idPestana, url) {
       const [inyeccion] = await chrome.scripting.executeScript({ target: { tabId: idPestana }, func: extraerPagina });
       const resultado = analizarPagina(inyeccion.result, await cargarDatos());
       estado = resultado.analizable
-        ? { estado: 'listo', resultado, documento: inyeccion.documentId }
+        ? { estado: 'listo', resultado, documento: inyeccion.documentId, direccion: inyeccion.result.url }
         : { estado: 'no-analizable' };
     }
   } catch (error) {
     estado = { estado: motivoDelFallo(error, url) };
     if (estado.estado === 'error') console.error('Centinel:', error);
   }
-  if (vigente()) await guardar(idPestana, { tipo: 'pagina', ...estado });
+  if (vigente()) await guardar(idPestana, { tipo: 'pagina', direccion: url, ...estado });
 }
 
 /** El enlace se analiza por su dirección y su texto: nunca se abre. */
@@ -90,8 +106,7 @@ async function analizarVinculo(idPestana, href, idMarco = 0) {
 
 /** Un resultado solo vale mientras la pestaña siga en el mismo documento. */
 async function comprobarVigencia(idPestana) {
-  const clave = claveDe(idPestana);
-  const estado = (await chrome.storage.session.get(clave))[clave];
+  const estado = await leerEstado(idPestana);
   if (!estado || estado.estado === 'analizando') return;
   if (estado.documento) {
     const [actual] = await chrome.scripting.executeScript({ target: { tabId: idPestana }, func: () => true })
@@ -100,6 +115,32 @@ async function comprobarVigencia(idPestana) {
     if (actual?.documentId === estado.documento) return;
   }
   await olvidar(idPestana);
+}
+
+/**
+ * Análisis automático, pensado para gastar poco: solo la pestaña que se está mirando, una vez que
+ * terminó de cargar, y sin repetir si ya hay un resultado para esa dirección. No deja nada
+ * ejecutándose dentro de la página.
+ */
+async function revisarPestana(idPestana) {
+  if (!await automaticoActivo()) return;
+  const pestana = await chrome.tabs.get(idPestana).catch(() => null);
+  if (!pestana?.active || pestana.status !== 'complete' || !/^https?:/i.test(pestana.url ?? '')) return;
+  const estado = await leerEstado(idPestana);
+  if (estado && (estado.tipo === 'enlace' || estado.direccion === pestana.url)) return;
+  await analizarPestana(idPestana, pestana.url);
+}
+
+function programarRevision(idPestana) {
+  clearTimeout(pendientes.get(idPestana));
+  pendientes.set(idPestana, setTimeout(() => {
+    pendientes.delete(idPestana);
+    revisarPestana(idPestana);
+  }, ESPERA_AUTOMATICO));
+}
+
+async function revisarPestanasVisibles() {
+  for (const pestana of await chrome.tabs.query({ active: true })) programarRevision(pestana.id);
 }
 
 chrome.runtime.onInstalled.addListener(async () => {
@@ -130,5 +171,22 @@ chrome.runtime.onMessage.addListener((mensaje, remitente) => {
 
 chrome.tabs.onUpdated.addListener((idPestana, cambio) => {
   if (cambio.status) comprobarVigencia(idPestana);
+  if (cambio.status === 'complete') programarRevision(idPestana);
 });
-chrome.tabs.onRemoved.addListener((idPestana) => olvidar(idPestana));
+chrome.tabs.onActivated.addListener(({ tabId }) => programarRevision(tabId));
+chrome.tabs.onRemoved.addListener((idPestana) => {
+  clearTimeout(pendientes.get(idPestana));
+  pendientes.delete(idPestana);
+  olvidar(idPestana);
+});
+
+// Al activar la función se revisa lo que ya está a la vista.
+chrome.storage.local.onChanged.addListener((cambios) => {
+  if (cambios[CLAVE_AUTOMATICO]?.newValue === true) revisarPestanasVisibles();
+});
+// Si la persona quita el permiso desde Chrome, la función queda apagada.
+chrome.permissions.onRemoved.addListener(async () => {
+  if (!await chrome.permissions.contains({ origins: [...ORIGENES] })) {
+    await chrome.storage.local.set({ [CLAVE_AUTOMATICO]: false });
+  }
+});

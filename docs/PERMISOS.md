@@ -1,6 +1,6 @@
 # Permisos
 
-Centinel pide lo mínimo para analizar **cuando la persona lo pide**. No declara `host_permissions` ni scripts que se ejecuten solos en las páginas.
+Al instalarse, Centinel pide lo mínimo para analizar **cuando la persona lo pide**. No declara `host_permissions` obligatorios ni scripts que se ejecuten solos en las páginas.
 
 | Permiso | Para qué se usa | Qué no permite |
 |---|---|---|
@@ -10,6 +10,13 @@ Centinel pide lo mínimo para analizar **cuando la persona lo pide**. No declara
 | `storage` | Guardar el resultado de cada pestaña en `storage.session`, que se borra al cerrar el navegador | — |
 | `contextMenus` | Agregar "Analizar enlace con Centinel" | — |
 
+## Permiso opcional: acceso a las páginas web
+| Permiso | Cuándo se pide | Para qué se usa |
+|---|---|---|
+| `http://*/*` y `https://*/*` | Solo al activar **Analizar cada página al abrirla** | Leer la pestaña que se está mirando cuando termina de cargar y cambiar el ícono si hay riesgo |
+
+Viene apagado. Al desactivarlo, la extensión devuelve el permiso. También se puede quitar desde `chrome://extensions`, y la función se apaga sola. Chrome describe este permiso como "leer y cambiar tus datos en los sitios web": Centinel lo usa solo para leer.
+
 ## Privacidad
 - El análisis ocurre en el navegador. La extensión no hace pedidos a servidores externos: solo lee sus propias listas.
 - No guarda las páginas completas. Conserva el veredicto y la evidencia de cada señal (direcciones y fragmentos breves) hasta que la pestaña carga otra página, se cierra o se cierra el navegador.
@@ -17,7 +24,9 @@ Centinel pide lo mínimo para analizar **cuando la persona lo pide**. No declara
 - Los enlaces a MITRE ATT&CK del panel se abren solo si la persona los pulsa.
 
 ## Cómo se comprueba
-`pruebas/extension.js` instala la extensión en Chromium y verifica que sin un clic en el ícono no puede leer la página. `pruebas/unitarias/vista.test.js` falla si se agrega un permiso.
+- `pruebas/extension.js` instala la extensión en Chromium y verifica que sin un clic en el ícono no puede leer la página.
+- `pruebas/automatico.js` verifica que la función viene apagada, que advierte al activarla y que deja de analizar al desactivarla. Usa una copia con el permiso ya concedido, porque el diálogo de Chrome no se puede aceptar desde una prueba.
+- `pruebas/unitarias/vista.test.js` falla si se agrega un permiso.
 
 ## Permisos que podrían pedirse más adelante
-El análisis automático y las consultas de antigüedad y certificados (RDAP y crt.sh) todavía no existen. Cuando se agreguen, sus permisos serán opcionales, con explicación, y se documentarán aquí.
+Las consultas de antigüedad y certificados (RDAP y crt.sh) todavía no existen. Cuando se agreguen, sus permisos serán opcionales, con explicación, y se documentarán aquí.

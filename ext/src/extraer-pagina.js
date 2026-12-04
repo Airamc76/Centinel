@@ -139,5 +139,5 @@ export function textoDelEnlace(href) {
     if (texto) textos.push(texto);
     if (textos.length >= 20) break;
   }
-  return textos.find((t) => /^S+.S+$/.test(t)) ?? textos[0] ?? '';
+  return textos.find((t) => /^\S+\.\S+$/.test(t)) ?? textos[0] ?? '';
 }

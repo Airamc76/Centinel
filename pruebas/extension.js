@@ -246,7 +246,7 @@ test('el proceso de fondo no registró errores', () => {
 });
 
 test('el código de la extensión no hace pedidos a la red', () => {
-  for (const archivo of ['fondo.js', 'analizar.js', 'panel.js', 'vista.js']) {
+  for (const archivo of ['fondo.js', 'automatico.js', 'analizar.js', 'panel.js', 'vista.js']) {
     assert.doesNotMatch(readFileSync(join(EXTENSION, 'src', archivo), 'utf8'), /\b(fetch|XMLHttpRequest|WebSocket|sendBeacon)\b/, archivo);
   }
 });

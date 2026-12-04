@@ -1,10 +1,11 @@
 {
   "manifest_version": 3,
   "name": "Centinel",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Explica señal por señal por qué una página o un enlace parece phishing. Todo se analiza en tu navegador.",
   "minimum_chrome_version": "116",
   "permissions": ["activeTab", "scripting", "sidePanel", "storage", "contextMenus"],
+  "optional_host_permissions": ["http://*/*", "https://*/*"],
   "background": { "service_worker": "src/fondo.js", "type": "module" },
   "action": {
     "default_title": "Analizar esta pestaña con Centinel",

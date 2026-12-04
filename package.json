@@ -1,12 +1,13 @@
 {
   "name": "centinel",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "private": true,
   "type": "module",
   "license": "MIT",
   "scripts": {
     "test": "node --test \"pruebas/**/*.test.js\"",
-    "test:navegador": "node --test pruebas/e2e.js pruebas/extension.js",
+    "test:navegador": "node --test pruebas/e2e.js pruebas/extension.js pruebas/automatico.js",
+    "practica": "node pruebas/practica.js",
     "vista": "node pruebas/vista-previa.js",
     "medir": "node pruebas/medir.js"
   },

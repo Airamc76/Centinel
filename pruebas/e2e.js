@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { chromium } from 'playwright';
 import { analizarPagina } from '../ext/src/analizar.js';
-import { extraerPagina } from '../ext/src/extraer-pagina.js';
+import { extraerPagina, textoDelEnlace } from '../ext/src/extraer-pagina.js';
 import { datos } from './unitarias/datos.js';
 
 const leer = (ruta) => readFileSync(new URL(`./fixtures/${ruta}`, import.meta.url), 'utf8');
@@ -48,6 +48,16 @@ test('el extractor no ejecuta código de la página ni cambia el DOM', async () 
   const antes = await pagina.content();
   await pagina.evaluate(extraerPagina);
   assert.equal(await pagina.content(), antes);
+  await contexto.close();
+});
+
+test('el texto de un enlace repetido es el que parece una dirección', async () => {
+  const contexto = await navegador.newContext();
+  const html = '<a href="https://destino.example/x">Haz clic aquí</a><a href="https://destino.example/x">www.mi-banco.example</a>';
+  await contexto.route('**/*', (ruta) => ruta.fulfill({ contentType: 'text/html', body: html }));
+  const pagina = await contexto.newPage();
+  await pagina.goto('https://sitio.example/');
+  assert.equal(await pagina.evaluate(textoDelEnlace, 'https://destino.example/x'), 'www.mi-banco.example');
   await contexto.close();
 });
 
