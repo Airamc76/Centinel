@@ -105,7 +105,7 @@ function filaDeSenal(s, indice, resaltar) {
       tablaDeEvidencia(s.evidencia),
       el('p', { class: 'meta' },
         s.aporte < s.peso ? `Peso ${s.peso}, suma ${s.aporte} · ` : null,
-        SOLIDEZ[s.solidez].nombre,
+        SOLIDEZ[s.solidez]?.nombre,
         s.attack.length ? [' · MITRE ATT&CK: ', s.attack.map(enlaceAttack)] : null)));
   fila.style.setProperty('--orden', Math.min(indice, 8));
   for (const [evento, activo] of [['pointerenter', true], ['pointerleave', false], ['focusin', true], ['focusout', false]]) {

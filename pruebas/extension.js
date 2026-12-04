@@ -219,6 +219,28 @@ test('al cerrar una pestaña se borra su resultado', async () => {
   await esperar(() => estadoDe(id), (e) => e === null, 'quedó guardado');
 });
 
+// Al desarrollar, el panel puede leer archivos nuevos mientras el proceso de fondo sigue con los anteriores.
+test('el panel dibuja un resultado guardado por una versión anterior', async () => {
+  const { pagina, id } = await abrir('https://otro-origen.example/');
+  await fondo.evaluate((k) => chrome.storage.session.set({ [k]: {
+    estado: 'listo', tipo: 'pagina',
+    resultado: {
+      analizable: true, url: 'https://otro-origen.example/', dominio: 'otro-origen.example',
+      puntaje: 35, nivel: { id: 'medio' }, confianza: 'alta', ajuste: null,
+      senales: [{ id: 'x', titulo: 'Señal antigua', explicacion: 'x', evidencia: {}, peso: 35, aporte: 35, confianza: 'alta', attack: [] }],
+    },
+  } }), `pestana:${id}`);
+  const panel = await contexto.newPage();
+  const fallos = [];
+  panel.on('pageerror', (e) => fallos.push(e.message));
+  await panel.goto(`chrome-extension://${idExtension}/panel.html?pestana=${id}`);
+  await panel.getByRole('heading', { name: 'Riesgo medio' }).waitFor({ timeout: 5000 }).catch(() => {});
+  assert.deepEqual(fallos, []);
+  assert.match(await panel.locator('main').textContent(), /Señal antigua/);
+  await panel.close();
+  await pagina.close();
+});
+
 test('el proceso de fondo no registró errores', () => {
   assert.deepEqual(errores, []);
 });
