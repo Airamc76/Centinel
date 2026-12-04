@@ -16,4 +16,4 @@
 | OpenPhish, lista comunitaria | https://openphish.com | Uso personal y de investigación | Solo medición; no se incluye en el repositorio | 2026-12-04 |
 | Tranco | https://tranco-list.eu/list/94LV2 | Según sus fuentes | Medición; la lista no se incluye en el repositorio | 2026-12-04 |
 
-Las licencias de las fuentes y de los íconos están en `ext/fuentes/`. Los nombres de marcas se usan solo para reconocer suplantaciones y no implican relación ni respaldo.
+La licencia MIT de este repositorio no cubre `ext/datos/public_suffix_list.dat`, que pertenece a publicsuffix.org y mantiene la MPL 2.0 indicada en su encabezado. Las licencias de las fuentes y de los íconos están en `ext/fuentes/`. Los nombres de marcas se usan solo para reconocer suplantaciones y no implican relación ni respaldo.

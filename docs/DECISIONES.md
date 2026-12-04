@@ -1,7 +1,7 @@
 # Decisiones
 
 ## 2026-12-04 · Sin claves de API en ninguna función
-Se descartaron Google Safe Browsing, la API de abuse.ch y un resumen redactado por IA, porque exigen clave. Las consultas externas que quedan (RDAP y crt.sh) no la piden.
+Se descartaron Google Safe Browsing, la API de abuse.ch y un resumen redactado por IA, porque exigen clave. Las consultas externas que quedan no la piden (al final fueron RDAP y el DNS de Cloudflare; crt.sh se descartó).
 El análisis de la v0.1 corre completo en el navegador y las pruebas no necesitan cuentas ni claves. Es un repositorio público: no debe existir ningún secreto que filtrar ni una función principal que dependa de un tercero.
 
 ## 2026-12-04 · Detectores como funciones puras
@@ -90,3 +90,24 @@ Phishing.Database (licencia MIT, sin clave). Se descartó OpenPhish community po
 Muestra de ajuste de 5.000 y 5.000, alerta desde "Bajo": la exhaustividad pasó de 4,6 % a 9,1 %, con falsos positivos en 0,1 % antes y después. Cambios: 13 marcas más, nombres largos reconocidos dentro de otras palabras, marca en el camino de sitios dudosos, y umbral de dos cambios de letra solo desde 10 letras. En muestras no usadas para ajustar: 8,5 % y 9,1 %.
 
 `alojamiento-gratuito` se dejó en 5 puntos a propósito. Con más peso subiría la detección, pero marcaría sitios personales legítimos que la lista de control (portadas de dominios populares) no contiene.
+
+## 2026-12-04 · Sitios de confianza
+- Sirven para corregir falsas alarmas: las señales pesan un 25 %, no se compara con listas ni se consulta en línea.
+- Excepción: las trampas activas (pegar un comando, falsa alerta, minería) mantienen su peso, porque un sitio legítimo puede ser comprometido.
+- No se ofrece en marcas ya protegidas, en acortadores ni en la portada de una plataforma compartida. Con riesgo alto pide una segunda confirmación.
+- Cambia la especificación original, que no permitía anular señales de URL: sin eso el botón no corregía las falsas alarmas.
+
+## 2026-12-04 · Correos sin descargar nada
+- Con un mensaje abierto en Gmail, el ícono lo lee desde la pantalla. No necesita permisos nuevos.
+- Revisar al abrir es opcional y pide acceso solo a `mail.google.com`.
+- Se descartó abrir "Mostrar original" en segundo plano o pedir el mensaje con la sesión de la persona: Centinel nunca hace pedidos en su nombre.
+- Se descartó un botón insertado dentro de Gmail: obliga a dejar código permanente en la página.
+- La vista normal no trae SPF, DKIM ni DMARC; se revisan en "Mostrar original" o pegando el mensaje. El archivo `.eml` queda como alternativa.
+- El correo se lee con un analizador propio, sin el motor del navegador, para que nada se cargue ni se ejecute.
+
+## 2026-12-04 · Informe del caso
+- Markdown para tickets y JSON para herramientas, generados en el equipo.
+- Los indicadores salen desarmados y lo que viene de la página o del correo va como código. Los dominios de la marca imitada no figuran como indicadores: son la víctima.
+
+## 2026-12-04 · Revisión de seguridad
+Hallazgos, correcciones y riesgos que quedan en [SEGURIDAD.md](SEGURIDAD.md).

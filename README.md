@@ -1,52 +1,107 @@
+<div align="center">
+
+<img src="ext/icons/128.png" width="96" height="96" alt="Logo de Centinel: un escudo con una pupila">
+
 # Centinel
 
-> Extensión de Chrome contra el phishing y otros riesgos de la web que explica por qué algo es peligroso, señal por señal y con su técnica de MITRE ATT&CK.
+**Extensión de Chrome contra el phishing que explica por qué algo es peligroso, señal por señal, como lo haría un analista de SOC.**
 
-**Estado:** en desarrollo (v0.1). Ya se puede instalar desde el código y analiza páginas y enlaces. Todavía no está en la Chrome Web Store.
+[![Pruebas](https://github.com/Airamc76/Centinel/actions/workflows/pruebas.yml/badge.svg)](https://github.com/Airamc76/Centinel/actions/workflows/pruebas.yml)
+[![Versión](https://img.shields.io/github/v/release/Airamc76/Centinel?label=versi%C3%B3n&color=0A5A61)](https://github.com/Airamc76/Centinel/releases/latest)
+[![Licencia MIT](https://img.shields.io/badge/licencia-MIT-0A5A61)](LICENSE)
+![Manifest V3](https://img.shields.io/badge/Chrome-Manifest%20V3-0A5A61)
+![Sin claves de API](https://img.shields.io/badge/claves%20de%20API-ninguna-0A5A61)
+
+[English](README.en.md) · [Privacidad](docs/PRIVACIDAD.md) · [Seguridad](docs/SEGURIDAD.md) · [Decisiones](docs/DECISIONES.md) · [Demo](docs/DEMO.md)
+
+<img src="docs/img/panel.jpg" width="880" alt="Tres vistas del panel lateral: una página de acceso falsa en riesgo crítico con una señal desplegada, un correo analizado con sus recomendaciones, y la lista de señales con el botón para copiar el informe">
+
+</div>
+
+## Qué hace
+
+- **Explica en lugar de solo bloquear.** Cada señal muestra sus puntos, la evidencia exacta y la técnica de MITRE ATT&CK.
+- **Páginas, enlaces y correos.** Lee el mensaje abierto en Gmail sin descargarlo; revisa SPF, DKIM y DMARC del mensaje original.
+- **Informe de caso en un clic.** Markdown para el ticket y JSON para herramientas, con los indicadores desarmados y acciones recomendadas según el nivel.
+- **Privado por diseño.** Analiza en el navegador. Con las opciones apagadas no sale nada.
+- **Sin claves, cuentas ni pagos.** Ninguna función depende de un servicio de pago.
+- **Honesto.** Nunca dice que algo es seguro, y publica sus métricas y sus límites.
+
+<div align="center">
+<img src="docs/img/demo.gif" width="320" alt="Demostración: se pega un correo de ejemplo en el panel, aparece Riesgo crítico, se despliega una señal y se copia el informe">
+</div>
 
 ## Instalación
-Requiere Chrome 116 o superior.
 
-1. Descarga o clona este repositorio.
+Requiere Chrome 116 o superior. Todavía no está en la Chrome Web Store.
+
+1. Descarga el `.zip` de la [última versión](https://github.com/Airamc76/Centinel/releases/latest) y descomprímelo (o clona este repositorio).
 2. Abre `chrome://extensions` y activa el **Modo de desarrollador**.
-3. Pulsa **Cargar descomprimida** y elige la carpeta `ext/`.
+3. Pulsa **Cargar descomprimida** y elige la carpeta de la extensión (en el repositorio, `ext/`).
 
 ## Uso
-- **Una página:** haz clic en el ícono de Centinel. Se abre el panel lateral con el veredicto y el ícono muestra el nivel.
-- **Un enlace:** clic derecho sobre él y **Analizar enlace con Centinel**. No se abre.
-- **Advertencia automática (opcional):** en el panel, activa **Analizar cada página al abrirla** y acepta el permiso de Chrome. Desde "Medio", el ícono cambia a un triángulo, un escudo o un octágono sin que hagas clic.
-- **Listas de amenazas (opcional):** activa **Comparar con listas públicas de amenazas**. Se descargan listas de phishing, programas dañinos, estafas, anuncios emergentes y minería, y se comparan en tu equipo: la página y también los terceros de los que carga código.
-- **Consultas en línea (opcional):** activa **Consultar servicios en línea** para preguntar al DNS de seguridad de Cloudflare y a RDAP. Es lo que más mejora la detección; envía el nombre del sitio analizado.
-- **Investigar:** cada resultado ofrece enlaces a VirusTotal, urlscan.io, URLhaus, ThreatFox, AlienVault OTX y Google Safe Browsing (o AbuseIPDB si es una IP). Solo reciben el nombre del sitio, y solo si pulsas.
+
+| Quiero revisar | Cómo |
+|---|---|
+| Una página | Clic en el ícono de Centinel: se abre el panel lateral y el ícono muestra el nivel |
+| Un enlace | Clic derecho → **Analizar enlace con Centinel**. No se abre |
+| Un correo en Gmail | Abre el mensaje y haz clic en el ícono. No se descarga |
+| Un correo, con SPF, DKIM y DMARC | En "Mostrar original" haz clic en el ícono, o copia el texto y pégalo en **Analizar un correo** |
+| Un archivo `.eml` | Elígelo en el panel o arrástralo |
+| Documentar el caso | **Copiar informe**, **Markdown** o **JSON** |
+| Corregir una falsa alarma | **Confiar en este sitio**. Las trampas activas siguen avisando |
+
+Opciones, todas apagadas al instalar:
+
+- **Analizar cada página al abrirla.** El ícono advierte sin que hagas clic (cambia de forma desde "Medio").
+- **Revisar los correos de Gmail al abrirlos.** Pide permiso solo para `mail.google.com`.
+- **Comparar con listas públicas de amenazas.** Se descargan y se comparan en tu equipo.
+- **Consultar servicios en línea.** DNS de seguridad de Cloudflare y antigüedad del dominio por RDAP. Es lo que más mejora la detección; envía el nombre del sitio.
 
 ### Probarlo sin riesgo
-`npm run practica` sirve en tu equipo, en http://localhost:4200/, un acceso sospechoso, una falsa verificación que pide pegar un comando, una falsa alerta de virus y una página sin señales. Solo imitan el texto del engaño.
+`npm run practica` sirve en tu equipo, en http://localhost:4200/, un acceso sospechoso, una falsa verificación que pide pegar un comando, una falsa alerta de virus, una página sin señales y dos correos de ejemplo. Solo imitan el texto del engaño.
 
-## Qué funciona hoy
+## Ejemplo de informe
 
-| Parte | Estado |
+Fragmento del informe del correo de práctica:
+
+```markdown
+- **Veredicto:** riesgo crítico, 100 de 100, evidencia sólida
+
+| Puntos | Señal | Evidencia | MITRE ATT&CK |
+|---|---|---|---|
+| 55 | Un adjunto disfraza su tipo | `Archivos: factura[.]pdf[.]exe` | T1566.001, T1036.007 |
+| 35 | El correo no superó DMARC | `Lo comprobó: mx[.]example[.]org, SPF: fail, DKIM: none, DMARC: fail` | T1566, T1656 |
+
+| Tipo | Valor |
 |---|---|
-| Análisis de direcciones y dominios | Listo |
-| Análisis del contenido de una página | Listo |
-| Puntaje, nivel y solidez de la evidencia | Listo |
-| Panel lateral, insignia y menú contextual | Listo |
-| Advertencia automática en el ícono (opcional) | Listo |
-| Listas públicas de amenazas (opcional) y enlaces de investigación | Listo |
-| Trampas para instalar programas dañinos, minería y avisos de publicidad y rastreo | Listo |
-| DNS de seguridad y antigüedad del dominio (opcional) | Listo |
-| Lista propia de dominios de confianza | Pendiente |
-| Correos de Gmail | Pendiente (v0.2) |
-| Informe tipo SOC con IOC | Pendiente (v0.3) |
+| correo | `avisos[@]example[.]net` |
+| url | `hxxp://example[.]net/ingreso` |
+| sha256 | `48a529d97c044987f94c58665c5f76fec4bca64c70b2844c03e0d0982e8ae517` |
+```
+
+El informe completo suma resumen, matriz de técnicas, acciones para la persona y para el equipo, y dónde reportar.
 
 ## Cómo funciona
 
-```
-clic en el ícono o página recién abierta → extraer-pagina.js → validación → detectores de URL, de página, de engaños, de listas y de reputación → puntaje → panel lateral
+```mermaid
+flowchart LR
+  A[Clic, página nueva o correo] --> B[Lectura sin ejecutar nada]
+  B --> C[Validación campo por campo]
+  C --> D[Detectores puros: dirección, contenido, correo, engaños]
+  L[(Listas locales, opcionales)] --> D
+  Q[DNS y RDAP, opcionales] --> D
+  D --> E[Puntaje, nivel y solidez]
+  E --> F[Panel lateral e ícono]
+  F --> G[Informe Markdown y JSON]
 ```
 
-Todo corre en el navegador. Lo que llega desde la página se trata como no confiable: se lee sin ejecutar su código y se valida campo por campo.
+JavaScript plano, sin framework ni bundler y sin dependencias en ejecución. Los detectores son funciones puras que se prueban con Node, sin visitar ninguna dirección.
 
 ## Detectores
+
+<details>
+<summary><strong>Páginas y enlaces</strong> (señal, peso y técnica)</summary>
 
 | Señal | Qué detecta | Peso | ATT&CK |
 |---|---|---|---|
@@ -68,6 +123,18 @@ Todo corre en el navegador. Lo que llega desde la página se trata como no confi
 | iframe-invisible | Contenido oculto de un tercero | 10 | T1189 |
 | urgencia-presion | Amenazas o prisa | 8 | T1566 |
 | acortador | Enlace acortado | 5 | T1608.005 |
+| tld-riesgo | Terminación de dominio muy abusada | 5 | — |
+| alojamiento-gratuito | Sitio en un servicio donde cualquiera publica | 5 | T1583.006 |
+| dominio-internacional | Dominio con caracteres internacionales | 5 | — |
+| clic-derecho-bloqueado | Bloqueo del clic derecho o de F12 | 5 | T1027 |
+
+</details>
+
+<details>
+<summary><strong>Programas dañinos, listas y reputación</strong></summary>
+
+| Señal | Qué detecta | Peso | ATT&CK |
+|---|---|---|---|
 | bloqueado-por-dns | El DNS de seguridad de Cloudflare lo bloquea (opcional) | 60 | T1566.002 |
 | pegar-comando | Pide abrir una ventana del sistema y pegar un comando ("ClickFix") | 55 | T1204.004 |
 | en-lista-de-malware | El dominio figura en URLhaus como distribuidor de programas dañinos (opcional) | 55 | T1608.001, T1189 |
@@ -80,35 +147,53 @@ Todo corre en el navegador. Lo que llega desde la página se trata como no confi
 | minero-de-criptomonedas | Usa el equipo para minar | 30 | T1496.001 |
 | falsa-actualizacion | Ofrece actualizar el navegador con un archivo | 25 | T1189, T1036 |
 | dominio-nuevo | Registrado hace menos de 30 días, según RDAP (opcional) | 20 | T1583.001 |
-| tld-riesgo | Terminación de dominio muy abusada | 5 | — |
-| alojamiento-gratuito | Sitio en un servicio donde cualquiera publica | 5 | T1583.006 |
-| dominio-internacional | Dominio con caracteres internacionales | 5 | — |
-| clic-derecho-bloqueado | Bloqueo del clic derecho o de F12 | 5 | T1027 |
 
-Aparte, sin sumar puntos, el panel avisa en **Publicidad y rastreo** si la página usa herramientas que graban la sesión o carga redes de anuncios intrusivos (esto último, con las listas activadas).
+Aparte, sin sumar puntos, el panel avisa si la página usa herramientas que graban la sesión o, con las listas activadas, redes de anuncios intrusivos.
 
-**Niveles:** 0–9 Sin señales · 10–29 Bajo · 30–54 Medio · 55–79 Alto · 80–100 Crítico. "Sin señales" no significa que un sitio sea seguro.
+</details>
 
-**Evidencia sólida, moderada o débil:** indica qué tan firmes son los indicios que explican el puntaje. No dice cuánto se puede confiar en el sitio.
+<details>
+<summary><strong>Correos</strong></summary>
+
+| Señal | Qué detecta | Peso | ATT&CK |
+|---|---|---|---|
+| correo-adjunto-disfrazado | Doble extensión o caracteres que invierten el nombre | 55 | T1566.001, T1036.007 |
+| correo-adjunto-ejecutable | Adjunto que puede ejecutar código | 45 | T1566.001, T1204.002 |
+| correo-remitente-suplanta-marca | Dice ser una marca y escribe desde otro dominio | 35 | T1656, T1566 |
+| correo-dmarc-falla | DMARC no superado | 35 | T1566, T1656 |
+| correo-nombre-con-otra-direccion | El nombre visible muestra una dirección que no es la real | 30 | T1656, T1036 |
+| correo-adjunto-con-macros | Documento con macros | 30 | T1566.001, T1204.002 |
+| correo-formulario | Pide la contraseña dentro del mensaje | 25 | T1566.002, T1056.003 |
+| correo-adjunto-html | Página web adjunta | 25 | T1566.001, T1027.006 |
+| correo-spf-dkim-falla | SPF o DKIM no superados | 15 | T1566 |
+| correo-responder-a-otro-dominio | La respuesta va a otro dominio | 15 | T1656 |
+| correo-adjunto-comprimido | Archivo comprimido | 8 | T1566.001 |
+
+Cada enlace y el remitente pasan además por los detectores de dirección.
+
+</details>
+
+**Niveles:** 0–9 Sin señales · 10–29 Bajo · 30–54 Medio · 55–79 Alto · 80–100 Crítico. "Sin señales" no significa que algo sea seguro.
+
+**Evidencia sólida, moderada o débil:** indica qué tan firmes son los indicios que explican el puntaje.
 
 ## Métricas
 
 ### Solo con la dirección, sin abrir la página
-Medición del 4 de diciembre de 2026 con 5.000 URL de phishing y 5.000 dominios legítimos, en una muestra que no se usó para elegir reglas.
+5.000 URL de phishing y 5.000 dominios legítimos (semilla 7), en una muestra que no se usó para elegir reglas.
 
 | Se considera alerta | Precisión | Exhaustividad (recall) | Falsos positivos | VP | FN | FP | VN |
 |---|---|---|---|---|---|---|---|
 | Bajo o más | 98,3 % | 8,2 % | 0,1 % | 412 | 4588 | 7 | 4993 |
 | Medio o más | 99,0 % | 4,1 % | 0,0 % | 204 | 4796 | 2 | 4998 |
 
-**Cómo leerlo:** cuando la dirección alerta, casi siempre acierta, pero **la mayoría del phishing no se delata por la dirección**. Usa sitios comprometidos, nombres al azar o alojamientos gratuitos. Para eso está el análisis del contenido.
+**Cómo leerlo:** cuando la dirección alerta, casi siempre acierta, pero **la mayoría del phishing no se delata por la dirección**. Para eso están el análisis del contenido, las listas y el DNS.
 
-- Phishing: [Phishing.Database](https://github.com/Phishing-Database/Phishing.Database) (MIT), lista de enlaces activos.
-- Legítimos: los 100.000 primeros dominios de [Tranco, lista 94LV2](https://tranco-list.eu/list/94LV2).
-- Limitaciones: de los legítimos solo se prueba la portada, así que los falsos positivos en páginas interiores pueden ser mayores. La precisión supone la mezcla de la muestra, que no es la del tráfico real. Las listas pueden tener errores.
+- Phishing: [Phishing.Database](https://github.com/Phishing-Database/Phishing.Database) (MIT). Legítimos: los 100.000 primeros dominios de [Tranco, lista 94LV2](https://tranco-list.eu/list/94LV2).
+- De los legítimos solo se prueba la portada, así que las falsas alarmas en páginas interiores pueden ser más. La precisión depende de la mezcla de la muestra.
 
 ### Cuánto aportan las listas de amenazas
-Medidas contra 15.749 sitios verificados de PhishTank (uno por dominio) y 20.000 dominios legítimos.
+15.749 sitios verificados de PhishTank (uno por dominio) y 20.000 dominios legítimos. Medido con la versión 0.1.6.
 
 | Se considera alerta | Listas | Precisión | Exhaustividad | Falsos positivos | VP | FN | FP | VN |
 |---|---|---|---|---|---|---|---|---|
@@ -119,44 +204,40 @@ Medidas contra 15.749 sitios verificados de PhishTank (uno por dominio) y 20.000
 
 - **Es optimista:** las listas pueden alimentarse de PhishTank, y parte de las marcas protegidas se eligió mirando sus casos.
 - **Con phishing muy reciente aportan poco:** sobre 296 sitios de la lista comunitaria de [OpenPhish](https://openphish.com) la detección pasa de 3,4 % a 4,7 %.
-- **Falsas alarmas:** entre las marcadas hay dominios que parecen realmente peligrosos y otros que son plataformas legítimas. Tras revisarlas se exceptuaron 14 plataformas compartidas (antes eran 126 en lugar de 112), así que esa cifra es algo favorable.
-- No se midió la detección de programas dañinos: usar URLhaus para medirse contra URLhaus no diría nada.
+- Tras revisar las falsas alarmas se exceptuaron 14 plataformas compartidas (antes eran 126 en lugar de 112), así que esa cifra es algo favorable.
 
 ### Cuánto aportan las consultas en línea
 | Muestra | Casos | Solo reglas | Con las listas | Con las listas y el DNS de seguridad |
 |---|---|---|---|---|
-| [OpenPhish](https://openphish.com), phishing muy reciente | 296 | 3,4 % | 4,7 % | **86,8 %** |
+| OpenPhish, phishing muy reciente | 296 | 3,4 % | 4,7 % | **86,8 %** |
 | PhishTank | 600 | 5,8 % | 30,3 % | **74,7 %** |
 | Tranco, dominios legítimos (falsas alarmas) | 1.000 | 0,1 % | 0,8 % | 0,9 % |
 
-- El DNS de seguridad bloquea phishing **y** programas dañinos. Algunas alarmas en dominios de Tranco pueden ser realmente peligrosas; no se verificaron una por una.
-- Cloudflare puede nutrirse de estas mismas fuentes: con un engaño que nadie haya visto todavía, el resultado será menor.
-- La antigüedad del dominio no está incluida en estas cifras, porque RDAP limita las consultas seguidas.
+- Cloudflare puede nutrirse de estas mismas fuentes: con un engaño que nadie haya visto, el resultado será menor.
 - Se repite con `npm run listas` y `npm run medir:linea`.
 
-### Con el contenido de la página
-- **Sitios legítimos reales:** de 46 páginas abiertas con las listas activadas (accesos, bancos, diarios con mucha publicidad, descargas), 41 quedaron "Sin señales" y 5 "Bajo" por descargas oficiales o marcos ocultos. Ninguna alerta vino de las listas ni de los detectores de programas dañinos.
-- **Páginas de ejemplo propias:** 11 de phishing simulado y 11 legítimas dan el resultado esperado. Sirven para evitar regresiones; no miden la precisión frente a ataques reales.
-- **Sin medir:** la detección del contenido sobre ataques reales, incluidas las trampas de programas dañinos. No se visitan sitios maliciosos; esos detectores se prueban con textos de ejemplo.
+### Con el contenido de la página y de los correos
+- **Sitios legítimos reales** (versión 0.1.6): de 46 páginas abiertas con las listas activadas, 41 quedaron "Sin señales" y 5 "Bajo" por descargas oficiales o marcos ocultos.
+- **Páginas y correos de ejemplo propios:** sirven para evitar regresiones.
+- **Sin medir:** la detección sobre ataques reales por contenido o correo. No se visitan sitios maliciosos.
 
-## Limitaciones conocidas
-- No ve formularios que envían los datos solo por JavaScript ni contenido dentro de marcos de otros dominios.
-- No es un antivirus: no analiza archivos descargados ni programas instalados en el equipo, así que no detecta adware o spyware que ya estén en él.
-- Las frases de engaño se reconocen en español y en inglés.
-- Las marcas protegidas son una lista corta. Una marca que no está no se reconoce.
-- Las listas públicas pueden tener errores, y los sitios nuevos todavía no figuran.
-- El texto dentro de imágenes no se analiza.
-- Sin la advertencia automática, después de pasar a otro sitio hay que volver a hacer clic en el ícono.
-- La advertencia automática no bloquea: aparece alrededor de un segundo después de que la página termina de cargar y no revisa los cambios posteriores. Para eso está **Analizar de nuevo**.
+## Limitaciones
+- No es un antivirus: no analiza archivos, no abre adjuntos y no detecta programas ya instalados.
+- No ve formularios que envían datos solo por JavaScript, marcos de otros dominios ni texto dentro de imágenes.
+- SPF, DKIM y DMARC se leen del encabezado; no se vuelven a comprobar.
+- La vista normal de Gmail no muestra esos resultados, y su lectura depende de la estructura de Gmail. Se probó con una réplica, no con una cuenta real.
+- Las frases de engaño se reconocen en español y en inglés, y las marcas protegidas son una lista corta.
+- Las listas públicas pueden tener errores y los sitios nuevos todavía no figuran.
+- La advertencia automática no bloquea y no revisa los cambios posteriores a la carga.
 - El panel todavía no se probó con un lector de pantalla.
 
-## Privacidad y permisos
-El análisis ocurre en tu navegador y, con las opciones apagadas, no sale nada. Las listas se descargan de GitHub y GitLab sin enviar nada de lo que visitas. Solo las consultas en línea envían el nombre del sitio analizado. Solo lee una pestaña cuando se lo pides, salvo que actives la advertencia automática, que viene apagada. Cada permiso está justificado en [docs/PERMISOS.md](docs/PERMISOS.md). Ninguna función pide cuenta, clave ni servicio de pago.
+## Privacidad y seguridad
+- El análisis ocurre en el navegador. El contenido de páginas y correos nunca se envía. Detalle en la [política de privacidad](docs/PRIVACIDAD.md).
+- Permisos mínimos al instalar (`activeTab`, `scripting`, `sidePanel`, `storage`, `contextMenus`); cada uno se justifica en [PERMISOS.md](docs/PERMISOS.md).
+- La [revisión de seguridad](docs/SEGURIDAD.md) lista los hallazgos corregidos, su prueba y los riesgos que quedan. Para reportar uno, ver [SECURITY.md](SECURITY.md).
 
 ## Consumo
-La advertencia automática solo revisa la pestaña que estás mirando, una vez que terminó de cargar, y no repite el trabajo si ya tiene el resultado. No deja nada ejecutándose dentro de la página. En un equipo de escritorio, leer y analizar una página de prueba de 300 bloques toma unos 13 ms, y una de 8.000 bloques, unos 40 ms.
-
-Con las listas activadas se descargan unos 5 MB comprimidos, que en el equipo ocupan 5 MB (unas 630.000 entradas). Comparar una página con 250 terceros toma unos 5 ms. Cada lista se renueva cada 12 o 24 horas (la de minería, cada semana), solo mientras se usa la extensión; **Actualizar ahora** fuerza la descarga.
+La advertencia automática solo revisa la pestaña que miras, cuando termina de cargar, y no deja nada ejecutándose dentro de la página. Con las listas activadas se descargan unos 5 MB comprimidos (unas 630.000 entradas); comparar una página con 250 terceros toma unos 5 ms.
 
 ## Pruebas
 Con Node.js 22 o superior:
@@ -169,13 +250,17 @@ npm run test:navegador            # análisis y extensión instalada en Chromium
 npm run vista                     # panel en cualquier estado: http://localhost:4173/?estado=critico
 ```
 
-Para repetir la medición, deja `phishing.txt` y `legitimas.csv` en `datos/feeds-descargados/`, ejecuta `npm run listas` y luego `npm run medir -- 2 5000`. Solo lee texto: no visita ninguna dirección.
+Incluyen entradas armadas para trabar o engañar al análisis. Para repetir la medición, deja `phishing.txt` y `legitimas.csv` en `datos/feeds-descargados/`, ejecuta `npm run listas` y luego `npm run medir -- 7 5000`. Solo lee texto: no visita ninguna dirección.
+
+## Hoja de ruta
+- Publicación en la Chrome Web Store.
+- Lectura de correo en otros proveedores web.
+- Revisión con lector de pantalla.
+- Más marcas protegidas, contrastadas con fuentes oficiales.
 
 ## Documentación
-- [Especificación](docs/ESPECIFICACION.md)
-- [Decisiones](docs/DECISIONES.md)
-- [Permisos y privacidad](docs/PERMISOS.md)
-- [Fuentes de inteligencia de amenazas](docs/FUENTES.md)
-- [Recursos de terceros](ATRIBUCIONES.md)
+[Especificación](docs/ESPECIFICACION.md) · [Decisiones](docs/DECISIONES.md) · [Permisos](docs/PERMISOS.md) · [Fuentes de inteligencia](docs/FUENTES.md) · [Privacidad](docs/PRIVACIDAD.md) · [Seguridad](docs/SEGURIDAD.md) · [Recursos de terceros](ATRIBUCIONES.md)
 
-Autor: Airam Crespo · Licencia: MIT
+---
+
+Autor: **Airam Crespo** · Licencia [MIT](LICENSE)

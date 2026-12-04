@@ -20,13 +20,15 @@ Versión del documento: 2026-12-04 · Autor del proyecto: Airam Crespo
 - "Analizar enlace" desde el menú contextual (clic derecho sobre un enlace) sin abrirlo.
 - Opciones: activar o desactivar consultas externas, lista de dominios de confianza propios.
 
-### v0.2 — Gmail
-- En la vista "Mostrar original" de Gmail (`mail.google.com/mail/u/*/?...view=om`), un content script lee el mensaje crudo y analiza cabeceras y cuerpo (sección 3.3).
-- En la vista normal de un correo, un botón discreto "Analizar con Centinel" que abre "Mostrar original" en segundo plano o guía al usuario para hacerlo.
-- No se lee la bandeja completa: solo el correo que el usuario pide analizar.
+### v0.2 — Correos e informe
+- Con un mensaje abierto en Gmail, el ícono lo analiza desde la pantalla, sin descargarlo.
+- Opción, apagada por defecto, para revisar cada mensaje al abrirlo, con permiso solo para `mail.google.com`.
+- En "Mostrar original", o pegando el mensaje completo, se analizan también las cabeceras (sección 3.3). Se admiten archivos `.eml`.
+- Informe en Markdown y JSON con un clic (sección 5).
+- Sitios de confianza para corregir falsas alarmas.
+- No se lee la bandeja completa: solo el correo que la persona abre o entrega.
 
-### v0.3 — Informe SOC y métricas
-- Exportar informe en Markdown y JSON (sección 5) y copiar los IOC.
+### v0.3 — Métricas
 - Matriz ATT&CK de las señales detectadas.
 - Script de medición con resultados publicados en el README (sección 6).
 
@@ -97,15 +99,22 @@ Cada detector es una **función pura** que recibe datos ya extraídos y devuelve
 
 Para obtener el "dominio registrado" se usa la **Public Suffix List** (incluida como archivo local en `datos/`), no un recorte ingenuo por puntos.
 
-### 3.3 Correo (v0.2, desde el mensaje original de Gmail)
+### 3.3 Correo
 | id | Qué detecta | Peso | ATT&CK |
 |---|---|---|---|
-| spf-falla / dkim-falla / dmarc-falla | resultados en `Authentication-Results` | 15–25 | T1566 |
-| from-vs-return-path | dominio del From distinto del Return-Path o del Reply-To | 15 | T1656 |
-| nombre-visible-engañoso | nombre visible de una marca con una dirección de otro dominio | 20 | T1656 |
-| enlaces-sospechosos | se reutilizan los detectores de URL sobre cada enlace del cuerpo | variable | T1566.002 |
-| adjunto-riesgoso | adjuntos ejecutables, macros (.docm, .xlsm), archivos comprimidos con contraseña, HTML adjunto | 25 | T1566.001 |
-| urgencia-presion | igual que en la página | 8 | T1566 |
+| correo-adjunto-disfrazado | doble extensión o caracteres que invierten el nombre | 55 | T1566.001, T1036.007 |
+| correo-adjunto-ejecutable | adjunto que puede ejecutar código | 45 | T1566.001, T1204.002 |
+| correo-remitente-suplanta-marca | nombre visible de una marca con una dirección de otro dominio | 35 | T1656, T1566 |
+| correo-dmarc-falla | DMARC no superado según el encabezado | 35 | T1566, T1656 |
+| correo-nombre-con-otra-direccion | el nombre visible muestra una dirección que no es la real | 30 | T1656, T1036 |
+| correo-adjunto-con-macros | documentos con macros | 30 | T1566.001, T1204.002 |
+| correo-formulario | pide la contraseña dentro del mensaje | 25 | T1566.002, T1056.003 |
+| correo-adjunto-html | página web adjunta | 25 | T1566.001, T1027.006 |
+| correo-spf-dkim-falla | SPF o DKIM no superados, sin DMARC superado | 15 | T1566 |
+| correo-responder-a-otro-dominio | Reply-To en otro dominio | 15 | T1656 |
+| correo-adjunto-comprimido | archivo comprimido | 8 | T1566.001 |
+
+Además se aplican los detectores de dirección sobre el remitente y sobre cada enlace, el de urgencia y los de trampas.
 
 ### 3.4 Consultas externas (opcionales, desactivadas por defecto)
 - **DNS de seguridad de Cloudflare** y **RDAP** (antigüedad del dominio). Ninguno pide clave. **crt.sh** (`certificado-nuevo`) quedó fuera porque no respondía de forma fiable.
@@ -116,12 +125,13 @@ Para obtener el "dominio registrado" se usa la **Public Suffix List** (incluida 
 ## 4. Puntaje
 - `puntaje = min(100, suma de pesos)`, con un tope por categoría para que muchas señales débiles no igualen una fuerte.
 - **Combinaciones que elevan el nivel:** marca suplantada + formulario de credenciales ⇒ mínimo "Alto".
-- **Dominios de confianza** (los de las marcas protegidas y la lista del usuario) bajan el peso de las señales de contenido, pero nunca anulan las de URL y dominio.
+- **Marcas protegidas:** en sus dominios bajan las señales de contenido, nunca las de URL y dominio.
+- **Sitios de confianza de la persona:** bajan todas las señales, salvo las de trampas activas (ver `docs/DECISIONES.md`).
 - **Niveles:** 0–9 Sin señales · 10–29 Bajo · 30–54 Medio · 55–79 Alto · 80–100 Crítico.
 - **Solidez de la evidencia:** cada señal tiene una confianza (alta, media o baja) que se muestra como evidencia sólida, moderada o débil. El veredicto es "sólida" si las señales firmes explican al menos la mitad de los puntos; "moderada" si lo logran las firmes y las intermedias; si no, "débil". En un dominio de confianza, las señales de contenido rebajadas cuentan como débiles.
 - Los pesos viven en `ext/src/pesos.js` para ajustarlos con la medición, y cada cambio de pesos se registra en `docs/DECISIONES.md` con las métricas antes y después.
 
-## 5. Informe SOC (v0.3)
+## 5. Informe SOC (v0.2)
 Markdown y JSON con:
 - Fecha y hora (UTC y local), URL analizada, dominio registrado, veredicto, puntaje y solidez de la evidencia.
 - Resumen de 3 líneas: qué es, qué intenta y qué hacer.
@@ -139,25 +149,22 @@ Markdown y JSON con:
 ```
 ext/
   manifest.json          MV3; permisos: activeTab, scripting, sidePanel, storage, contextMenus
-  src/fondo.js           service worker: menú contextual, insignia, consultas externas, seguimiento de redirecciones
-  src/extraer-pagina.js  función inyectada que devuelve un objeto plano con lo necesario del DOM (sin enviar el HTML completo)
-  src/detectores/        pagina.js, url.js, correo.js, senal.js (funciones puras)
+  src/fondo.js           service worker: ícono, menú contextual y análisis
+  src/extraer-pagina.js  función inyectada que devuelve un objeto plano con lo necesario del DOM
+  src/extraer-correo.js  función inyectada que lee el mensaje abierto en Gmail
   src/validar-pagina.js  valida y recorta lo que llega de la página
   src/analizar.js        junta detectores y puntaje
-  src/cargar-datos.js    lee las listas una sola vez
-  src/vista.js           dibuja el panel (sin APIs de la extensión)
-  src/automatico.js      permiso opcional del análisis automático
-  src/lista-amenazas.js  listas públicas de amenazas: descarga y consulta local
-  src/detectores/lista.js, enganos.js, avisos.js
-  src/detectores/reputacion.js, fecha.js
-  src/investigar.js      enlaces de consulta manual a otras fuentes
-  src/detectores/lista.js
-  src/estado.js, iconos.js
-  src/dominio.js         Public Suffix List, normalización, punycode, distancia de edición
-  src/consultas.js       clientes de RDAP y crt.sh (con caché)
-  src/puntaje.js, pesos.js
-  src/informe.js         Markdown, JSON y defang
-  panel.html/.js, opciones.html/.js, estilos/
+  src/correo/            lectura de .eml, HTML y cabeceras; remitente, enlaces y adjuntos
+  src/detectores/        url.js, pagina.js, enganos.js, lista.js, reputacion.js, avisos.js
+  src/informe.js         Markdown, JSON e indicadores desarmados
+  src/recomendaciones.js acciones según el nivel y las señales
+  src/confianza.js       sitios de confianza de la persona
+  src/consultas.js       DNS de seguridad y RDAP (opcionales, con caché)
+  src/lista-amenazas.js  listas públicas: descarga y consulta local
+  src/red.js             lectura de respuestas con tope
+  src/puntaje.js, pesos.js, dominio.js, cargar-datos.js
+  src/vista.js, panel.js panel lateral
+  panel.html, estilos/, fuentes/, icons/
   datos/                 marcas, tld-riesgo, acortadores, alojamientos, palabras-gancho, urgencia,
                          proveedores-identidad, marcos-conocidos y public_suffix_list.dat
 ```
@@ -172,7 +179,7 @@ ext/
 - Motion "vivo": el medidor de puntaje se llena hasta su valor, las señales entran escalonadas y el ícono del escudo reacciona al terminar el análisis.
 
 ## 9. Documentación y publicación
-- **README.md (español) y README.en.md:** qué es, GIF de la demo, cómo instalarla, cómo funciona (diagrama), detectores con ATT&CK, privacidad y permisos, métricas, limitaciones, hoja de ruta y licencia (MIT).
+- **README.md (español) y README.en.md:** qué es, demostración, cómo instalarla, cómo funciona (diagrama), detectores con ATT&CK, privacidad y permisos, métricas, limitaciones, hoja de ruta y licencia (MIT).
 - **docs/DECISIONES.md:** por qué análisis local, por qué funciones puras, por qué estos pesos, qué se descartó y por qué.
 - **docs/DEMO.md:** guion de una demo de 60–90 s: un correo falso analizado señal por señal, con el informe al final. Usar **fixtures propios y marcas ficticias o claramente rotuladas como ejemplo**; nunca phishing real activo en pantalla.
 - **Chrome Web Store:** publicación pública cuando la v0.1 esté estable. Política de privacidad en `docs/PRIVACIDAD.md`. Para la tienda **no** se usa el campo `"key"` del manifest.
@@ -182,5 +189,5 @@ ext/
 - [x] Al menos 12 detectores de página y URL con pruebas unitarias que pasan.
 - [x] Fixtures: 10 páginas de phishing simuladas (marcas ficticias) y 10 legítimas; ninguna legítima por encima de "Bajo".
 - [ ] Panel accesible (teclado, lector de pantalla, contraste AA) y `design-verify.js` sin fallas.
-- [ ] README con GIF y sección de privacidad.
+- [x] README con demostración y sección de privacidad.
 - [ ] Cambios registrados en commits de git y decisiones al día.

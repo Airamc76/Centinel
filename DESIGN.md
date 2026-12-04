@@ -48,6 +48,7 @@ Referencias:                 https://primer.style (densidad y estados) · https:
 ninguna
 
 ## Registro de decisiones
+- 2026-12-04: v0.2.0. Sección "Analizar un correo" con Gmail como camino principal y el pegado y el archivo plegados; informe del caso con un botón primario; la confianza en un sitio se muestra con borde punteado y se confirma si el riesgo es alto.
 - 2026-12-04: panel implementado en `ext/estilos/panel.css`. La barra de evidencia resalta el tramo de la señal que tiene el puntero o el foco; el ajuste por combinación es un tramo punteado. Contraste medido sobre el veredicto: texto 5,77:1 o más.
 - 2026-12-04: creado a partir de docs/ESPECIFICACION.md (todavía no había código de interfaz); la identidad es una propuesta pendiente de confirmación.
 - 2026-12-04: tema claro y oscuro según el sistema, porque el panel convive con páginas de cualquier tono. Contraste de texto medido: mínimo 5,54:1 en claro y 6,46:1 en oscuro; bordes de control sobre 3:1.
