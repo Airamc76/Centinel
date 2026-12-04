@@ -21,7 +21,7 @@ Requiere Chrome 116 o superior.
 |---|---|
 | Análisis de direcciones y dominios | Listo |
 | Análisis del contenido de una página | Listo |
-| Puntaje, nivel y confianza | Listo |
+| Puntaje, nivel y solidez de la evidencia | Listo |
 | Panel lateral, insignia y menú contextual | Listo |
 | Opciones: dominios de confianza y análisis automático | Pendiente |
 | Consultas de antigüedad del dominio y certificados | Pendiente |
@@ -64,6 +64,8 @@ Todo corre en el navegador. Lo que llega desde la página se trata como no confi
 | clic-derecho-bloqueado | Bloqueo del clic derecho o de F12 | 5 | T1027 |
 
 **Niveles:** 0–9 Sin señales · 10–29 Bajo · 30–54 Medio · 55–79 Alto · 80–100 Crítico. "Sin señales" no significa que un sitio sea seguro.
+
+**Evidencia sólida, moderada o débil:** indica qué tan firmes son los indicios que explican el puntaje. No dice cuánto se puede confiar en el sitio.
 
 ## Métricas
 

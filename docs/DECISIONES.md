@@ -35,6 +35,9 @@ Se guarda por pestaña junto con el identificador del documento. Cuando la pesta
 - Los caracteres invisibles o que invierten la lectura se muestran con su código.
 - Las fuentes y los íconos viajan dentro de la extensión.
 
+## 2026-12-04 · "Evidencia" en lugar de "confianza"
+"Riesgo alto · confianza alta" se podía leer como "sitio muy confiable". Ahora se muestra la solidez de la evidencia con una frase que la explica. Además, antes bastaba una señal de confianza alta para marcar todo el veredicto; ahora cuenta de dónde salen los puntos.
+
 ## 2026-12-04 · Puntaje
 - Una señal es débil hasta 10 puntos. Las débiles de una categoría suman como máximo 20, y cada categoría como máximo 70.
 - Imitar una marca (`marca-suplantada`, `typosquatting` u `homografo-idn`) y pedir contraseña lleva como mínimo a 55 ("Alto"). El ajuste se muestra aparte para que los puntos cuadren.

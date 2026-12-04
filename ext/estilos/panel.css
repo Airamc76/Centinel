@@ -67,7 +67,7 @@ footer { color: var(--muted-foreground); font-size: 0.8125rem; border-top: 1px s
 .cifra { color: var(--muted-foreground); font-variant-numeric: tabular-nums; }
 .cifra strong { font: 700 1.5rem var(--font-display); color: var(--foreground); }
 .dominio { font: 400 0.8125rem/1.5 var(--font-mono); background: var(--card); border-radius: var(--radius-sm); padding: var(--space-2); max-height: 5.5em; overflow: auto; }
-.nota-ajuste { font-size: 0.8125rem; color: var(--muted-foreground); }
+.nota-ajuste, .nota-solidez { font-size: 0.8125rem; color: var(--muted-foreground); }
 
 .medidor { margin-top: var(--space-2); }
 .barra { display: flex; gap: 0; height: 18px; border-radius: var(--radius-sm); background: var(--card); border: 1px solid var(--border-control); overflow: hidden; }

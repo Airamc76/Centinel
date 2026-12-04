@@ -88,6 +88,12 @@ const enlaceAttack = (id) => el('a', {
   target: '_blank', rel: 'noopener noreferrer', class: 'tecnica',
 }, id, icono('external-link'), el('span', { class: 'solo-lectores' }, ' (se abre en otra pestaña)'));
 
+const SOLIDEZ = {
+  solida: { nombre: 'Evidencia sólida', resumen: 'evidencia sólida', explicacion: 'La mayor parte del puntaje viene de hechos claros y comprobables.' },
+  moderada: { nombre: 'Evidencia moderada', resumen: 'evidencia moderada', explicacion: 'La mayor parte del puntaje viene de indicios que conviene revisar, porque a veces aparecen en sitios legítimos.' },
+  debil: { nombre: 'Evidencia débil', resumen: 'evidencia débil', explicacion: 'La mayor parte del puntaje viene de indicios que también son comunes en sitios legítimos.' },
+};
+
 function filaDeSenal(s, indice, resaltar) {
   const fila = el('details', { class: 'senal' },
     el('summary', {},
@@ -99,7 +105,7 @@ function filaDeSenal(s, indice, resaltar) {
       tablaDeEvidencia(s.evidencia),
       el('p', { class: 'meta' },
         s.aporte < s.peso ? `Peso ${s.peso}, suma ${s.aporte} · ` : null,
-        `Confianza ${s.confianza}`,
+        SOLIDEZ[s.solidez].nombre,
         s.attack.length ? [' · MITRE ATT&CK: ', s.attack.map(enlaceAttack)] : null)));
   fila.style.setProperty('--orden', Math.min(indice, 8));
   for (const [evento, activo] of [['pointerenter', true], ['pointerleave', false], ['focusin', true], ['focusout', false]]) {
@@ -145,6 +151,7 @@ function vistaResultado({ resultado, tipo }, acciones) {
   const esEnlace = tipo === 'enlace';
   const barra = barraDeEvidencia(resultado);
   const cantidad = resultado.senales.length;
+  const solidez = resultado.puntaje ? SOLIDEZ[resultado.solidez] : null;
 
   return [
     el('section', { class: 'veredicto', 'data-nivel': resultado.nivel.id, 'aria-labelledby': 'veredicto-titulo' },
@@ -154,7 +161,8 @@ function vistaResultado({ resultado, tipo }, acciones) {
         el('h2', { id: 'veredicto-titulo', tabindex: '-1' }, nivel.titulo)),
       el('p', { class: 'cifra' },
         el('strong', {}, String(resultado.puntaje)), ' de 100',
-        cantidad ? ` · confianza ${resultado.confianza}` : null),
+        solidez ? ` · ${solidez.resumen}` : null),
+      solidez ? el('p', { class: 'nota-solidez' }, solidez.explicacion) : null,
       el('p', { class: 'dominio' }, aLaVista(esEnlace ? resultado.url : resultado.dominio)),
       barra.nodo,
       resultado.ajuste ? el('p', { class: 'nota-ajuste' }, `El tramo punteado suma ${resultado.ajuste.puntos} puntos: ${resultado.ajuste.motivo}`) : null),

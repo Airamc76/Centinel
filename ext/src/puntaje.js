@@ -1,4 +1,4 @@
-// Convierte señales en puntaje, nivel y confianza (sección 4 de la especificación).
+// Convierte señales en puntaje, nivel y solidez de la evidencia (sección 4 de la especificación).
 import { REGLAS_PUNTAJE as R } from './pesos.js';
 
 export const NIVELES = Object.freeze([
@@ -12,6 +12,19 @@ export const NIVELES = Object.freeze([
 export const nivelDe = (puntaje) => NIVELES.findLast((n) => puntaje >= n.desde);
 
 const IMITAN_UNA_MARCA = new Set(['marca-suplantada', 'typosquatting', 'homografo-idn']);
+
+const SOLIDEZ = Object.freeze({ alta: 'solida', media: 'moderada', baja: 'debil' });
+
+/**
+ * Qué tan firme es la evidencia, según de dónde salen los puntos: es "sólida" o "moderada" solo si
+ * las señales de ese grado o mejor explican al menos la mitad de lo que suman las señales.
+ */
+function solidezDe(senales, total) {
+  const explican = (...grados) => total > 0
+    && 2 * senales.reduce((t, s) => t + (grados.includes(s.solidez) ? s.aporte : 0), 0) >= total;
+  if (explican('solida')) return 'solida';
+  return explican('solida', 'moderada') ? 'moderada' : 'debil';
+}
 
 /**
  * Cada señal vuelve con su `aporte` real después de topes y rebajas. La suma de los aportes más el
@@ -33,21 +46,18 @@ export function puntuar(senales, { confiable = false, pideContrasena = false } =
     if (debil) usadoDebil.set(s.categoria, (usadoDebil.get(s.categoria) ?? 0) + aporte);
     usado.set(s.categoria, (usado.get(s.categoria) ?? 0) + aporte);
     total += aporte;
-    return { ...s, aporte };
+    // En un dominio de confianza, lo mismo suele ser legítimo: la evidencia se considera débil.
+    return { ...s, aporte, solidez: rebajada ? 'debil' : SOLIDEZ[s.confianza] };
   });
 
   const suplanta = !confiable && pideContrasena && senales.some((s) => IMITAN_UNA_MARCA.has(s.id));
   const ajuste = suplanta ? Math.max(0, R.minimoPorSuplantacion - total) : 0;
   const puntaje = total + ajuste;
 
-  let confianza = 'baja';
-  if (senales.some((s) => s.confianza === 'alta')) confianza = 'alta';
-  else if (senales.some((s) => s.confianza === 'media')) confianza = 'media';
-
   return {
     puntaje,
     nivel: nivelDe(puntaje),
-    confianza,
+    solidez: solidezDe(conAporte, total),
     ajuste: ajuste ? { puntos: ajuste, motivo: 'Pide tu contraseña mientras imita a una marca.' } : null,
     senales: conAporte,
   };

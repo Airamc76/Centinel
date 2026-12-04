@@ -15,7 +15,7 @@ Versión del documento: 2026-12-04 · Autor del proyecto: Airam Crespo
 - Botón en la barra que abre el **panel lateral** y analiza la pestaña activa a pedido.
 - **Insignia en el ícono** con el nivel (texto corto, no solo color) cuando el análisis automático está activado en Opciones.
 - Detectores locales de página y de URL (sección 3.1 y 3.2).
-- Puntaje 0–100, nivel (Sin señales / Bajo / Medio / Alto / Crítico) y confianza.
+- Puntaje 0–100, nivel (Sin señales / Bajo / Medio / Alto / Crítico) y solidez de la evidencia.
 - Lista de señales con: título, explicación en lenguaje simple, evidencia exacta (el fragmento, la URL, el valor), peso y técnica ATT&CK.
 - "Analizar enlace" desde el menú contextual (clic derecho sobre un enlace) sin abrirlo.
 - Opciones: activar o desactivar consultas externas, lista de dominios de confianza propios.
@@ -107,12 +107,12 @@ Para obtener el "dominio registrado" se usa la **Public Suffix List** (incluida 
 - **Combinaciones que elevan el nivel:** marca suplantada + formulario de credenciales ⇒ mínimo "Alto".
 - **Dominios de confianza** (los de las marcas protegidas y la lista del usuario) bajan el peso de las señales de contenido, pero nunca anulan las de URL y dominio.
 - **Niveles:** 0–9 Sin señales · 10–29 Bajo · 30–54 Medio · 55–79 Alto · 80–100 Crítico.
-- **Confianza:** alta si hay al menos una señal de confianza alta; si no, media o baja.
+- **Solidez de la evidencia:** cada señal tiene una confianza (alta, media o baja) que se muestra como evidencia sólida, moderada o débil. El veredicto es "sólida" si las señales firmes explican al menos la mitad de los puntos; "moderada" si lo logran las firmes y las intermedias; si no, "débil". En un dominio de confianza, las señales de contenido rebajadas cuentan como débiles.
 - Los pesos viven en `ext/src/pesos.js` para ajustarlos con la medición, y cada cambio de pesos se registra en `docs/DECISIONES.md` con las métricas antes y después.
 
 ## 5. Informe SOC (v0.3)
 Markdown y JSON con:
-- Fecha y hora (UTC y local), URL analizada, dominio registrado, veredicto, puntaje y confianza.
+- Fecha y hora (UTC y local), URL analizada, dominio registrado, veredicto, puntaje y solidez de la evidencia.
 - Resumen de 3 líneas: qué es, qué intenta y qué hacer.
 - Tabla de señales con evidencia y ATT&CK.
 - **IOC:** dominios, URLs, IPs y hashes SHA-256 de adjuntos si los hay. Se muestran "defangeados" (`hxxps://dominio[.]xyz`) para copiarlos sin riesgo.
@@ -149,7 +149,7 @@ ext/
 - Nada del DOM analizado se inserta con innerHTML en el panel; siempre `textContent`.
 
 ## 8. Interfaz
-- **Panel lateral:** encabezado con veredicto grande (texto, ícono y color), puntaje y confianza; debajo, señales ordenadas por peso, cada una desplegable con explicación, evidencia y ATT&CK (con enlace a attack.mitre.org).
+- **Panel lateral:** encabezado con veredicto grande (texto, ícono y color), puntaje y solidez de la evidencia; debajo, señales ordenadas por peso, cada una desplegable con explicación, evidencia y ATT&CK (con enlace a attack.mitre.org).
 - **Estados:** sin analizar, analizando (esqueleto), sin señales, con señales, error, página no analizable (chrome://, Web Store, PDF).
 - **Dirección estética sugerida:** "consola de analista" sobria pero viva: superficie oscura cálida o clara a elección del paso 0 del DESIGN.md, una tipografía mono para la evidencia y los IOC, y el nivel de riesgo como protagonista. Evitar el cliché hacker (verde sobre negro, fuentes de terminal en todo, efectos glitch).
 - Motion "vivo": el medidor de puntaje se llena hasta su valor, las señales entran escalonadas y el ícono del escudo reacciona al terminar el análisis.

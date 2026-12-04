@@ -14,10 +14,10 @@ test('límites de cada nivel', () => {
   for (const [puntaje, id] of casos) assert.equal(nivelDe(puntaje).id, id, String(puntaje));
 });
 
-test('sin señales: cero puntos y confianza baja', () => {
+test('sin señales: cero puntos y evidencia débil', () => {
   const r = puntuar([]);
   assert.equal(r.puntaje, 0);
-  assert.equal(r.confianza, 'baja');
+  assert.equal(r.solidez, 'debil');
 });
 
 test('muchas señales débiles no igualan una fuerte', () => {
@@ -46,8 +46,27 @@ test('un dominio de confianza rebaja el contenido, no las señales de dominio', 
   assert.deepEqual(r.senales.map((x) => [x.id, x.aporte]), [['pide-datos-sensibles', 5], ['ip-como-host', 15]]);
 });
 
-test('la confianza es la más alta presente', () => {
-  assert.equal(puntuar([s('tld-riesgo', 'dominio', 'baja'), s('typosquatting', 'dominio', 'alta')]).confianza, 'alta');
+test('la evidencia es sólida cuando las señales firmes explican el puntaje', () => {
+  const r = puntuar([s('formulario-credenciales-externo', 'pagina', 'alta'), s('marca-suplantada', 'pagina', 'alta'),
+    s('pide-datos-sensibles'), s('urgencia-presion', 'pagina', 'baja')]);
+  assert.equal(r.solidez, 'solida');
+  assert.deepEqual(r.senales.map((x) => x.solidez), ['solida', 'solida', 'moderada', 'debil']);
+});
+
+test('una sola señal firme minoritaria no vuelve sólida la evidencia', () => {
+  const r = puntuar([s('combosquatting', 'dominio', 'media'), s('arroba-en-url', 'url', 'alta')]);
+  assert.equal(r.solidez, 'moderada');
+});
+
+test('si el puntaje sale de señales flojas, la evidencia es débil', () => {
+  const r = puntuar([s('acortador', 'url', 'baja'), s('tld-riesgo', 'dominio', 'baja')]);
+  assert.equal(r.solidez, 'debil');
+});
+
+test('en un dominio de confianza, una señal de contenido rebajada es evidencia débil', () => {
+  const r = puntuar([s('formulario-credenciales-externo', 'pagina', 'alta')], { confiable: true });
+  assert.equal(r.solidez, 'debil');
+  assert.equal(r.senales[0].solidez, 'debil');
 });
 
 test('la lista de confianza del usuario se aplica', () => {

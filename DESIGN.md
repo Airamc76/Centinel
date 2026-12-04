@@ -35,7 +35,7 @@ Referencias:                 https://primer.style (densidad y estados) · https:
 }
 
 ## Componentes propios
-- Veredicto: nombre del nivel en texto grande + ícono propio del nivel + puntaje y confianza. El color nunca va solo.
+- Veredicto: nombre del nivel en texto grande + ícono propio del nivel + puntaje y solidez de la evidencia, con una frase que la explica. El color nunca va solo.
 - "Sin señales" usa un neutro, nunca verde: no es una garantía de seguridad.
 - Señal: fila desplegable (`details`) con título, peso, explicación, evidencia en mono y enlace a ATT&CK.
 - Íconos por nivel: sin señales `shield`, bajo `info`, medio `triangle-alert`, alto `shield-alert`, crítico `octagon-x`.
