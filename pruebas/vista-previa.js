@@ -33,6 +33,8 @@ export const ESTADOS = {
   }),
   enlace: { estado: 'listo', tipo: 'enlace', resultado: analizarEnlace('https://paypa1-login.xyz/validar', datos, { texto: 'www.paypal.com' }) },
   listado: pagina('https://cuenta-en-revision.com/acceso', {}, { lista: { fecha: '2026-12-04', contiene: () => true } }),
+  bloqueado: pagina('https://cuenta-en-revision.com/acceso', {}, { consultas: { host: 'cuenta-en-revision.com', dominio: 'cuenta-en-revision.com', bloqueado: true, creado: new Date(Date.now() - 3 * 864e5).toISOString(), fallidas: [] } }),
+  'sin-respuesta': pagina('https://www.ejemplo.com/', {}, { consultas: { host: 'www.ejemplo.com', dominio: 'ejemplo.com', bloqueado: false, creado: null, fallidas: ['la antigüedad del dominio'] } }),
   'sin-permiso': { estado: 'sin-permiso', tipo: 'pagina' },
   'no-analizable': { estado: 'no-analizable', tipo: 'pagina' },
   error: { estado: 'error', tipo: 'pagina' },
@@ -49,7 +51,7 @@ function simulacion(nombre, automatico) {
     storage: {
       session: { get: async (k) => ({ [k]: ${estado} ?? undefined }), onChanged: { addListener() {} } },
       local: {
-        valores: { automatico: ${automatico}, lista: ${automatico} ? { activa: true, cantidad: 392164, fecha: '2026-12-04T12:00:00Z' } : undefined },
+        valores: { automatico: ${automatico}, consultas: ${automatico}, lista: ${automatico} ? { activa: true, cantidad: 392164, fecha: '2026-12-04T12:00:00Z' } : undefined },
         get: async function (k) { return { [k]: this.valores[k] }; },
         set: async function (v) { Object.assign(this.valores, v); },
         onChanged: { addListener() {} },

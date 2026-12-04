@@ -1,6 +1,7 @@
 // Conecta el panel con la extensión: sigue la pestaña activa de su ventana y muestra su resultado.
 import { activarAutomatico, automaticoActivo, desactivarAutomatico } from './automatico.js';
 import { claveDe } from './estado.js';
+import { CLAVE_CONSULTAS, consultasActivas, guardarConsultas } from './consultas.js';
 import { activarLista, CLAVE_LISTA, desactivarLista, estadoDeLista } from './lista-amenazas.js';
 import { pintar } from './vista.js';
 
@@ -11,6 +12,8 @@ const avisoAutomatico = document.getElementById('automatico-estado');
 const interruptorLista = document.getElementById('lista');
 const avisoLista = document.getElementById('lista-estado');
 let descargando = false;
+const interruptorConsultas = document.getElementById('consultas');
+const avisoConsultas = document.getElementById('consultas-estado');
 // Permite fijar la pestaña cuando el panel se abre como página, para las pruebas.
 const fija = Number(new URLSearchParams(location.search).get('pestana')) || null;
 const { id: idVentana } = await chrome.windows.getCurrent();
@@ -90,6 +93,20 @@ chrome.storage.local.onChanged.addListener((cambios) => {
   if (cambios[CLAVE_LISTA]) reflejarLista();
 });
 await reflejarLista();
+
+async function reflejarConsultas() {
+  interruptorConsultas.checked = await consultasActivas();
+}
+interruptorConsultas.addEventListener('change', async () => {
+  await guardarConsultas(interruptorConsultas.checked);
+  avisoConsultas.textContent = interruptorConsultas.checked
+    ? 'Activadas. Pulsa "Analizar de nuevo" para consultar esta página.'
+    : 'Desactivadas. No se envía ningún nombre.';
+});
+chrome.storage.local.onChanged.addListener((cambios) => {
+  if (cambios[CLAVE_CONSULTAS]) reflejarConsultas();
+});
+await reflejarConsultas();
 chrome.permissions.onRemoved.addListener(() => reflejarAutomatico());
 await reflejarAutomatico();
 

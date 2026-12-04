@@ -35,6 +35,13 @@ Se guarda por pestaña junto con el identificador del documento. Cuando la pesta
 - Los caracteres invisibles o que invierten la lectura se muestran con su código.
 - Las fuentes y los íconos viajan dentro de la extensión.
 
+## 2026-12-04 · Consultas en línea
+- Se integran solo servicios sin clave. Una clave dentro de una extensión publicada se puede extraer.
+- Apagadas por defecto, porque envían nombres de sitios.
+- El DNS de seguridad pesa 60 ("Alto") con evidencia sólida: en la medición subió la detección de phishing reciente de 3,4 % a 86,5 %, con alarmas en 8 de 1.000 sitios populares.
+- `dominio-nuevo` pesa 20: también hay sitios nuevos legítimos.
+- No se integró crt.sh por falta de respuesta.
+
 ## 2026-12-04 · Fuentes de inteligencia de amenazas
 - Solo entra al motor lo que funciona sin clave y cuya licencia lo permite: Phishing.Database. El detalle está en `docs/FUENTES.md`.
 - Se descarga la lista y se compara en el equipo; se descartó consultar cada dirección a un servicio.

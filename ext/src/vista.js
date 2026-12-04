@@ -69,6 +69,7 @@ const ETIQUETAS = {
   campos: 'Campos pedidos', apareceEn: 'Aparece en', texto: 'Coincidencia', pideContrasena: 'Pide contraseña',
   icono: 'Ícono', frases: 'Frases', fragmento: 'Fragmento', src: 'Origen', archivo: 'Archivo', servicio: 'Servicio',
   listaDescargada: 'Lista descargada el',
+  registrado: 'Registrado el', antiguedad: 'Antigüedad',
 };
 
 function valorDeEvidencia(valor) {
@@ -163,6 +164,15 @@ function seccionInvestigar(resultado) {
           e.nombre, icono('external-link'), el('span', { class: 'solo-lectores' }, ' (se abre en otra pestaña)')))))));
 }
 
+function notaEnLinea(enLinea) {
+  if (!enLinea) return null;
+  const frases = [
+    enLinea.consultadas.length ? `En línea se consultó ${enLinea.consultadas.join(' y ')}.` : null,
+    enLinea.fallidas.length ? `No respondió ${enLinea.fallidas.join(' ni ')}: ese control no se hizo.` : null,
+  ].filter(Boolean);
+  return el('p', { class: 'nota-ajuste' }, frases.join(' '));
+}
+
 function vistaResultado({ resultado, tipo }, acciones) {
   const nivel = NIVELES[resultado.nivel.id];
   const esEnlace = tipo === 'enlace';
@@ -182,6 +192,7 @@ function vistaResultado({ resultado, tipo }, acciones) {
       solidez ? el('p', { class: 'nota-solidez' }, solidez.explicacion) : null,
       el('p', { class: 'dominio' }, aLaVista(esEnlace ? resultado.url : resultado.dominio)),
       barra.nodo,
+      notaEnLinea(resultado.enLinea),
       resultado.ajuste ? el('p', { class: 'nota-ajuste' }, `El tramo punteado suma ${resultado.ajuste.puntos} puntos: ${resultado.ajuste.motivo}`) : null),
     el('section', { class: 'consejo', 'aria-labelledby': 'consejo-titulo' },
       el('h3', { id: 'consejo-titulo' }, 'Qué hacer'),

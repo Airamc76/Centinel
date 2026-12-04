@@ -2,14 +2,9 @@
 //
 // `lista` = { contiene(dominio): boolean, fecha: string } o nada, si la función está apagada.
 
+import { fechaEnTexto } from './fecha.js';
 import { senal } from './senal.js';
 import { descomponerURL } from '../dominio.js';
-
-function fechaEnTexto(valor) {
-  const fecha = new Date(valor || NaN);
-  return Number.isNaN(fecha.getTime()) ? 'fecha desconocida'
-    : fecha.toLocaleDateString('es-419', { day: 'numeric', month: 'long', year: 'numeric' });
-}
 
 /**
  * Nombres que se pueden buscar en la lista, del más específico al más general. Quedan fuera las marcas

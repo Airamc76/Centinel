@@ -10,17 +10,19 @@ test('el panel muestra los caracteres invisibles en lugar de obedecerlos', () =>
 });
 
 test('el panel nunca inserta HTML', () => {
-  for (const archivo of ['vista.js', 'panel.js', 'fondo.js', 'automatico.js', 'lista-amenazas.js', 'investigar.js']) {
+  for (const archivo of ['vista.js', 'panel.js', 'fondo.js', 'automatico.js', 'lista-amenazas.js', 'investigar.js', 'consultas.js']) {
     const codigo = readFileSync(new URL(`../../ext/src/${archivo}`, import.meta.url), 'utf8');
     assert.doesNotMatch(codigo, /innerHTML|outerHTML|insertAdjacentHTML|document.write/, archivo);
   }
 });
 
-test('el único pedido a internet es la descarga de la lista, sin datos de la persona', () => {
-  const codigo = readFileSync(new URL('../../ext/src/lista-amenazas.js', import.meta.url), 'utf8');
-  const pedidos = [...codigo.matchAll(/\bfetch\(([^,)]+)/g)].map((m) => m[1]);
-  assert.deepEqual(pedidos, ['URL_LISTA']);
-  assert.match(codigo, /credentials: 'omit', referrerPolicy: 'no-referrer'/);
+test('los pedidos a internet van solo a los destinos declarados, sin cookies ni referencia', () => {
+  const esperados = { 'lista-amenazas.js': ['URL_LISTA'], 'consultas.js': ['`${DNS_SEGURO}?name=${encodeURIComponent(host)}&type=A`', '`${RDAP}${encodeURIComponent(dominio)}`'] };
+  for (const [archivo, destinos] of Object.entries(esperados)) {
+    const codigo = readFileSync(new URL(`../../ext/src/${archivo}`, import.meta.url), 'utf8');
+    assert.deepEqual([...codigo.matchAll(/\bfetch\((`[^`]*`|[A-Z_]+)/g)].map((m) => m[1]), destinos, archivo);
+    assert.match(codigo, /credentials: 'omit', referrerPolicy: 'no-referrer'/, archivo);
+  }
 });
 
 test('el manifest pide solo los permisos mínimos', () => {

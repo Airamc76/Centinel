@@ -3,6 +3,7 @@
 import { analizarEnlace, analizarPagina } from './analizar.js';
 import { automaticoActivo, CLAVE_AUTOMATICO, ORIGENES } from './automatico.js';
 import { cargarDatos } from './cargar-datos.js';
+import { consultar, consultasActivas } from './consultas.js';
 import { claveDe, ICONO_NORMAL, ICONOS_ALERTA, INSIGNIAS } from './estado.js';
 import { extraerPagina, textoDelEnlace } from './extraer-pagina.js';
 import { obtenerLista } from './lista-amenazas.js';
@@ -64,6 +65,15 @@ const listaDisponible = () => obtenerLista().catch((error) => {
   return null;
 });
 
+// Solo se pregunta en línea si la persona lo activó.
+async function consultasPara(direccion, datos) {
+  if (!await consultasActivas()) return null;
+  return consultar(direccion, datos).catch((error) => {
+    console.warn('Centinel: no se pudo consultar en línea.', error.message);
+    return null;
+  });
+}
+
 function motivoDelFallo(error, url) {
   if (/gallery|chrome:\/\/|chrome-extension|error page|cannot be scripted/i.test(error.message)) return 'no-analizable';
   if (/cannot access|permission/i.test(error.message)) return url ? 'no-analizable' : 'sin-permiso';
@@ -79,7 +89,10 @@ async function analizarPestana(idPestana, url) {
       estado = { estado: 'no-analizable' };
     } else {
       const [inyeccion] = await chrome.scripting.executeScript({ target: { tabId: idPestana }, func: extraerPagina });
-      const resultado = analizarPagina(inyeccion.result, await cargarDatos(), { lista: await listaDisponible() });
+      const datos = await cargarDatos();
+      const resultado = analizarPagina(inyeccion.result, datos, {
+        lista: await listaDisponible(), consultas: await consultasPara(inyeccion.result?.url, datos),
+      });
       estado = resultado.analizable
         ? { estado: 'listo', resultado, documento: inyeccion.documentId, direccion: inyeccion.result.url }
         : { estado: 'no-analizable' };
@@ -100,8 +113,9 @@ async function analizarVinculo(idPestana, href, idMarco = 0) {
     const [inyeccion] = await chrome.scripting.executeScript({
       target: { tabId: idPestana, frameIds: [idMarco] }, func: textoDelEnlace, args: [href],
     }).catch(() => []);
-    const resultado = analizarEnlace(href, await cargarDatos(), {
-      texto: inyeccion?.result ?? '', lista: await listaDisponible(),
+    const datos = await cargarDatos();
+    const resultado = analizarEnlace(href, datos, {
+      texto: inyeccion?.result ?? '', lista: await listaDisponible(), consultas: await consultasPara(href, datos),
     });
     estado = resultado.analizable
       ? { estado: 'listo', resultado, documento: idMarco === 0 ? inyeccion?.documentId : undefined }

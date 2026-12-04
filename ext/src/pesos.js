@@ -15,6 +15,9 @@ export const PESOS = Object.freeze({
   'texto-vs-destino': 25,
   // Reputación (solo si la persona activa la lista). Por sí sola alcanza "Alto".
   'en-lista-de-phishing': 55,
+  // Consultas en línea (solo si la persona las activa)
+  'bloqueado-por-dns': 60,
+  'dominio-nuevo': 20,
   // Contenido de la página
   'formulario-credenciales-externo': 35,
   'formulario-credenciales-http': 25,

@@ -78,6 +78,8 @@ Cada detector es una **función pura** que recibe datos ya extraídos y devuelve
 | acortador | acortador de URLs; se sigue la cadena de redirecciones sin cookies | 5 | T1608.005 |
 | redirecciones-encadenadas | más de 3 saltos o saltos entre dominios no relacionados | 10 | T1608.005 |
 | dominio-nuevo | dominio registrado hace menos de 30 días (consulta RDAP, opcional) | 20 | T1583.001 |
+| bloqueado-por-dns | el DNS de seguridad de Cloudflare bloquea el nombre (consulta opcional) | 60 | T1566.002 |
+| en-lista-de-phishing | figura en la lista de Phishing.Database descargada (opcional) | 55 | T1566.002 |
 | certificado-nuevo | primer certificado emitido hace menos de 7 días (consulta crt.sh, opcional) | 10 | T1588.004 |
 | texto-vs-destino | el texto del enlace muestra un dominio y el href lleva a otro | 25 | T1566.002 |
 | combosquatting | nombre de marca combinado con otras palabras en el dominio registrado | 25 | T1583.001, T1036 |
@@ -97,8 +99,8 @@ Para obtener el "dominio registrado" se usa la **Public Suffix List** (incluida 
 | urgencia-presion | igual que en la página | 8 | T1566 |
 
 ### 3.4 Consultas externas (opcionales, desactivadas por defecto)
-- **RDAP** para la antigüedad del dominio y **crt.sh** para los certificados. Ninguna de las dos pide clave.
-- Solo se envía el dominio registrado.
+- **DNS de seguridad de Cloudflare** y **RDAP** (antigüedad del dominio). Ninguno pide clave. **crt.sh** (`certificado-nuevo`) quedó fuera porque no respondía de forma fiable.
+- Al DNS se envía el nombre del sitio y a RDAP el dominio registrado; nunca la dirección completa.
 - Antes de implementar cada una, revisar sus términos de uso y sus límites, y documentarlos en `docs/PERMISOS.md`. Si un servicio falla, el análisis local sigue y se indica "consulta externa no disponible".
 - Las respuestas se guardan en caché local con vencimiento (24 h) para no repetir consultas.
 
@@ -137,6 +139,7 @@ ext/
   src/vista.js           dibuja el panel (sin APIs de la extensión)
   src/automatico.js      permiso opcional del análisis automático
   src/lista-amenazas.js  lista pública de phishing: descarga y consulta local
+  src/detectores/reputacion.js, fecha.js
   src/investigar.js      enlaces de consulta manual a otras fuentes
   src/detectores/lista.js
   src/estado.js, iconos.js

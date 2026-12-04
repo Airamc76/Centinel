@@ -19,6 +19,7 @@ Viene apagado. Al desactivarlo, la extensión devuelve el permiso. También se p
 
 ## Privacidad
 - El análisis ocurre en el navegador. Con las opciones apagadas, la extensión no hace ningún pedido a internet.
+- Al activar las consultas en línea, envía el nombre del sitio analizado a `security.cloudflare-dns.com` y `rdap.org`. Con el análisis automático, esto incluye los sitios que la persona visita. No necesita un permiso adicional, porque esos servicios aceptan pedidos de cualquier origen.
 - Al activar la lista de phishing, descarga un archivo público desde `raw.githubusercontent.com`, sin cookies ni referencia. No necesita un permiso adicional. Ver [FUENTES.md](FUENTES.md).
 - No guarda las páginas completas. Conserva el veredicto y la evidencia de cada señal (direcciones y fragmentos breves) hasta que la pestaña carga otra página, se cierra o se cierra el navegador.
 - Los enlaces que se analizan no se abren.
@@ -30,4 +31,4 @@ Viene apagado. Al desactivarlo, la extensión devuelve el permiso. También se p
 - `pruebas/unitarias/vista.test.js` falla si se agrega un permiso.
 
 ## Permisos que podrían pedirse más adelante
-Las consultas de antigüedad y certificados (RDAP y crt.sh) todavía no existen. Cuando se agreguen, sus permisos serán opcionales, con explicación, y se documentarán aquí.
+Ninguno previsto. Si una función nueva necesita uno, será opcional, con explicación, y se documentará aquí.

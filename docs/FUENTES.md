@@ -1,9 +1,13 @@
 # Fuentes de inteligencia de amenazas
 
-Centinel no usa claves de API ni envía lo que la persona visita. Con esas dos condiciones, así se evaluó cada fuente el 4 de diciembre de 2026.
+Centinel no usa claves de API: una clave escrita en una extensión publicada la puede copiar cualquiera. Y nada sale del equipo si la persona no lo activa. Así se evaluó cada fuente el 4 de diciembre de 2026.
 
 | Fuente | ¿Sirve sin clave? | Uso en Centinel | Motivo |
 |---|---|---|---|
+| Cloudflare, DNS con filtro de seguridad | Sí | Consulta opcional dentro del motor | Responde en menos de un segundo y permite pedidos desde una extensión |
+| RDAP (rdap.org) | Sí, con límite | Consulta opcional: antigüedad del dominio | Estándar de los registros de dominios; no todos publican la fecha |
+| crt.sh | Sí | No se usa | 4 de 5 consultas de prueba pasaron los 12 segundos sin responder |
+| Quad9 | No respondió | No se usa | La prueba de su servicio por HTTPS no conectó |
 | Phishing.Database | Sí | Lista opcional dentro del motor | Licencia MIT, descarga directa desde GitHub |
 | PhishTank | Descarga con cupo | Solo para medir y elegir marcas | Pide registrar una clave para descargas automáticas; el registro ha estado restringido |
 | OpenPhish | Sí, lista comunitaria | Solo para medir | Sus condiciones no permiten usarlo en productos ni de forma automatizada |
@@ -14,6 +18,14 @@ Centinel no usa claves de API ni envía lo que la persona visita. Con esas dos c
 | AlienVault OTX | Solo la web | Enlace de consulta manual | La API exige clave |
 | AbuseIPDB | Solo la web | Enlace de consulta manual, para direcciones IP | La API exige clave |
 | Google Safe Browsing | Solo la web de transparencia | Enlace de consulta manual | La API exige clave |
+
+## Consultas en línea
+- Se activan en el panel y vienen apagadas.
+- Cloudflare recibe el nombre completo del sitio; rdap.org, el dominio registrado, y reenvía la pregunta al registro que corresponda. Nunca la ruta, los parámetros ni el contenido, y sin cookies.
+- Como en cualquier consulta de DNS, el dueño del dominio puede notar que alguien lo resolvió, pero no quién.
+- No se pregunta por redes internas, direcciones IP, marcas conocidas ni dominios de confianza.
+- Las respuestas se recuerdan hasta cerrar el navegador, como máximo un día.
+- Si un servicio no responde, el análisis sigue y el panel lo dice.
 
 ## Lista de phishing
 - Se activa en el panel y viene apagada.

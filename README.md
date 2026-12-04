@@ -16,6 +16,7 @@ Requiere Chrome 116 o superior.
 - **Un enlace:** clic derecho sobre él y **Analizar enlace con Centinel**. No se abre.
 - **Advertencia automática (opcional):** en el panel, activa **Analizar cada página al abrirla** y acepta el permiso de Chrome. Desde "Medio", el ícono cambia a un triángulo, un escudo o un octágono sin que hagas clic.
 - **Lista de phishing (opcional):** activa **Comparar con una lista pública de phishing**. Se descarga la lista de [Phishing.Database](https://github.com/Phishing-Database/Phishing.Database) y se compara en tu equipo.
+- **Consultas en línea (opcional):** activa **Consultar servicios en línea** para preguntar al DNS de seguridad de Cloudflare y a RDAP. Es lo que más mejora la detección; envía el nombre del sitio analizado.
 - **Investigar:** cada resultado ofrece enlaces a VirusTotal, urlscan.io, URLhaus, ThreatFox, AlienVault OTX y Google Safe Browsing (o AbuseIPDB si es una IP). Solo reciben el nombre del sitio, y solo si pulsas.
 
 ### Probarlo sin riesgo
@@ -31,15 +32,15 @@ Requiere Chrome 116 o superior.
 | Panel lateral, insignia y menú contextual | Listo |
 | Advertencia automática en el ícono (opcional) | Listo |
 | Lista pública de phishing (opcional) y enlaces de investigación | Listo |
+| DNS de seguridad y antigüedad del dominio (opcional) | Listo |
 | Lista propia de dominios de confianza | Pendiente |
-| Consultas de antigüedad del dominio y certificados | Pendiente |
 | Correos de Gmail | Pendiente (v0.2) |
 | Informe tipo SOC con IOC | Pendiente (v0.3) |
 
 ## Cómo funciona
 
 ```
-clic en el ícono o página recién abierta → extraer-pagina.js → validación → detectores de URL, de página y de lista → puntaje → panel lateral
+clic en el ícono o página recién abierta → extraer-pagina.js → validación → detectores de URL, de página, de lista y de reputación → puntaje → panel lateral
 ```
 
 Todo corre en el navegador. Lo que llega desde la página se trata como no confiable: se lee sin ejecutar su código y se valida campo por campo.
@@ -66,7 +67,9 @@ Todo corre en el navegador. Lo que llega desde la página se trata como no confi
 | iframe-invisible | Contenido oculto de un tercero | 10 | T1189 |
 | urgencia-presion | Amenazas o prisa | 8 | T1566 |
 | acortador | Enlace acortado | 5 | T1608.005 |
+| bloqueado-por-dns | El DNS de seguridad de Cloudflare lo bloquea (opcional) | 60 | T1566.002 |
 | en-lista-de-phishing | El dominio figura en la lista pública (opcional) | 55 | T1566.002 |
+| dominio-nuevo | Registrado hace menos de 30 días, según RDAP (opcional) | 20 | T1583.001 |
 | tld-riesgo | Terminación de dominio muy abusada | 5 | — |
 | alojamiento-gratuito | Sitio en un servicio donde cualquiera publica | 5 | T1583.006 |
 | dominio-internacional | Dominio con caracteres internacionales | 5 | — |
@@ -105,6 +108,18 @@ Medida contra 15.749 sitios verificados de PhishTank (uno por dominio) y 20.000 
 - **Es optimista:** parte de las marcas protegidas se eligió mirando a quién apuntan los casos de PhishTank, y la lista puede compartir fuentes con PhishTank.
 - **Con phishing muy reciente aporta casi nada:** sobre 296 sitios de la lista comunitaria de [OpenPhish](https://openphish.com) la detección pasa de 3,4 % a 3,7 %.
 
+### Cuánto aportan las consultas en línea
+| Muestra | Casos | Solo reglas | Con la lista | Con la lista y el DNS de seguridad |
+|---|---|---|---|---|
+| [OpenPhish](https://openphish.com), phishing muy reciente | 296 | 3,4 % | 3,7 % | **86,5 %** |
+| PhishTank | 600 | 5,8 % | 12,2 % | **64,8 %** |
+| Tranco, sitios legítimos (falsas alarmas) | 1.000 | 0,1 % | 0,1 % | 0,8 % |
+
+- El DNS de seguridad bloquea phishing **y** programas dañinos. Algunas de las 8 alarmas en sitios populares pueden ser dominios realmente peligrosos; no se verificaron una por una.
+- Cloudflare puede nutrirse de estas mismas fuentes: con un engaño que nadie haya visto todavía, el resultado será menor.
+- La antigüedad del dominio no está incluida en estas cifras, porque RDAP limita las consultas seguidas.
+- Se repite con `npm run medir:linea`.
+
 ### Con el contenido de la página
 - **Sitios legítimos reales:** de 34 páginas abiertas (accesos, bancos, noticias, descargas), 31 quedaron "Sin señales" y 3 "Bajo". Ninguna superó "Bajo".
 - **Páginas de ejemplo propias:** 11 de phishing simulado y 11 legítimas dan el resultado esperado. Sirven para evitar regresiones; no miden la precisión frente a ataques reales.
@@ -120,7 +135,7 @@ Medida contra 15.749 sitios verificados de PhishTank (uno por dominio) y 20.000 
 - El panel todavía no se probó con un lector de pantalla.
 
 ## Privacidad y permisos
-Lo que visitas no se envía a nadie: el análisis ocurre en tu navegador. Solo lee una pestaña cuando se lo pides, salvo que actives la advertencia automática, que viene apagada. Cada permiso está justificado en [docs/PERMISOS.md](docs/PERMISOS.md). Ninguna función pide cuenta, clave ni servicio de pago.
+El análisis ocurre en tu navegador y, con las opciones apagadas, no sale nada. Solo las consultas en línea envían el nombre del sitio analizado. Solo lee una pestaña cuando se lo pides, salvo que actives la advertencia automática, que viene apagada. Cada permiso está justificado en [docs/PERMISOS.md](docs/PERMISOS.md). Ninguna función pide cuenta, clave ni servicio de pago.
 
 ## Consumo
 La advertencia automática solo revisa la pestaña que estás mirando, una vez que terminó de cargar, y no repite el trabajo si ya tiene el resultado. No deja nada ejecutándose dentro de la página. En un equipo de escritorio, leer y analizar una página de prueba de 300 bloques toma unos 13 ms, y una de 8.000 bloques, unos 40 ms.

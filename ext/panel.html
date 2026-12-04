@@ -35,9 +35,17 @@
     <p id="lista-ayuda">Descarga la lista de Phishing.Database (unos 4 MB) como máximo una vez al día. La comparación se hace en tu equipo.</p>
     <p id="lista-estado" class="aviso" role="status"></p>
     </div>
+    <div class="opcion">
+    <label class="interruptor">
+      <input type="checkbox" role="switch" id="consultas" aria-describedby="consultas-ayuda">
+      <span>Consultar servicios en línea</span>
+    </label>
+    <p id="consultas-ayuda">Envía el nombre del sitio analizado a Cloudflare (DNS de seguridad) y a rdap.org (antigüedad). No envía la dirección completa ni el contenido. Con el análisis automático, incluye los sitios que visitas.</p>
+    <p id="consultas-estado" class="aviso" role="status"></p>
+    </div>
   </section>
   <footer>
-    <p>El análisis ocurre en tu navegador. Lo que visitas no se envía a nadie.</p>
+    <p>El análisis ocurre en tu navegador. Solo se envía el nombre de un sitio si activas las consultas en línea.</p>
   </footer>
   <script type="module" src="src/panel.js"></script>
 </body>

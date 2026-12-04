@@ -280,6 +280,45 @@ test('activar la lista la descarga, y el análisis avisa si el dominio figura', 
   await pagina.close();
 });
 
+test('las consultas en línea vienen apagadas; activadas, avisan de un bloqueo del DNS', async () => {
+  const url = 'https://bloqueada-de-prueba.com/';
+  PAGINAS[url] = '<title>Portada</title><p>Texto sin nada raro.</p>';
+  // El proceso de fondo no pasa por la red simulada: se reemplaza su fetch para los dos servicios.
+  await fondo.evaluate(() => {
+    const real = globalThis.fetch;
+    globalThis.consultados = [];
+    globalThis.fetch = (destino, opciones) => {
+      const texto = String(destino);
+      if (!texto.startsWith('https://')) return real(destino, opciones);
+      globalThis.consultados.push(texto);
+      return Promise.resolve(new Response(JSON.stringify(texto.includes('dns-query')
+        ? { Answer: [{ data: '0.0.0.0' }], Comment: ['EDE(16): Censored'] }
+        : { events: [{ eventAction: 'registration', eventDate: new Date(Date.now() - 5 * 864e5).toISOString() }] })));
+    };
+  });
+  const { pagina, id } = await abrir(url);
+  await pulsarIcono(url);
+  assert.equal((await esperarEstado(id, 'listo')).resultado.puntaje, 0);
+  assert.deepEqual(await fondo.evaluate(() => globalThis.consultados), []);
+
+  const panel = await contexto.newPage();
+  await panel.goto(`chrome-extension://${idExtension}/panel.html`);
+  await panel.getByRole('switch', { name: 'Consultar servicios en línea' }).check();
+  await panel.getByText(/^Activadas/).waitFor();
+  await pagina.bringToFront();
+  await pulsarIcono(url);
+  const { resultado } = await esperar(() => estadoDe(id), (e) => e?.estado === 'listo' && e.resultado.puntaje > 0, 'no consultó');
+  assert.deepEqual(resultado.senales.map((s) => s.id).sort(), ['bloqueado-por-dns', 'dominio-nuevo']);
+  assert.equal(resultado.nivel.id, 'critico');
+  assert.equal((await fondo.evaluate(() => globalThis.consultados)).length, 2);
+
+  await panel.bringToFront();
+  await panel.getByRole('switch', { name: 'Consultar servicios en línea' }).uncheck();
+  await panel.getByText(/^Desactivadas/).waitFor();
+  await panel.close();
+  await pagina.close();
+});
+
 test('el proceso de fondo no registró errores', () => {
   assert.deepEqual(errores, []);
 });
