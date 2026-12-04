@@ -1,0 +1,160 @@
+# Centinel — especificación
+
+Versión del documento: 2026-12-04 · Autor del proyecto: Airam Crespo
+
+## 1. Objetivo y público
+- **Usuario:** cualquier persona que navega o lee correo, y analistas que necesitan documentar un caso.
+- **Problema:** las alertas existentes dicen "peligroso" sin explicar por qué. Quien no es técnico no aprende a reconocer un ataque, y quien es técnico no obtiene los indicadores para documentarlo.
+- **Propuesta:** un panel que desarma cada sitio o correo señal por señal, con evidencia, peso y técnica de MITRE ATT&CK, y que exporta un informe tipo SOC con los IOC.
+- **Criterios de calidad:** criterio de analista (detección, triage, documentación), buenas prácticas de seguridad en el propio código (permisos mínimos, privacidad, sin secretos) y medición honesta del rendimiento.
+- **Sin claves de API:** ninguna función requiere clave, cuenta ni servicio de pago.
+
+## 2. Alcance por versión
+
+### v0.1 — Análisis de página y enlaces (base del proyecto)
+- Botón en la barra que abre el **panel lateral** y analiza la pestaña activa a pedido.
+- **Insignia en el ícono** con el nivel (texto corto, no solo color) cuando el análisis automático está activado en Opciones.
+- Detectores locales de página y de URL (sección 3.1 y 3.2).
+- Puntaje 0–100, nivel (Sin señales / Bajo / Medio / Alto / Crítico) y confianza.
+- Lista de señales con: título, explicación en lenguaje simple, evidencia exacta (el fragmento, la URL, el valor), peso y técnica ATT&CK.
+- "Analizar enlace" desde el menú contextual (clic derecho sobre un enlace) sin abrirlo.
+- Opciones: activar o desactivar consultas externas, lista de dominios de confianza propios.
+
+### v0.2 — Gmail
+- En la vista "Mostrar original" de Gmail (`mail.google.com/mail/u/*/?...view=om`), un content script lee el mensaje crudo y analiza cabeceras y cuerpo (sección 3.3).
+- En la vista normal de un correo, un botón discreto "Analizar con Centinel" que abre "Mostrar original" en segundo plano o guía al usuario para hacerlo.
+- No se lee la bandeja completa: solo el correo que el usuario pide analizar.
+
+### v0.3 — Informe SOC y métricas
+- Exportar informe en Markdown y JSON (sección 5) y copiar los IOC.
+- Matriz ATT&CK de las señales detectadas.
+- Script de medición con resultados publicados en el README (sección 6).
+
+### Después (ideas, sin compromiso)
+- Historial local de análisis con búsqueda.
+- Exportación STIX 2.1 de los IOC.
+- Modo "entrenamiento": muestra un correo de ejemplo y pide marcar las señales antes de revelarlas.
+
+## 3. Detectores
+
+Cada detector es una **función pura** que recibe datos ya extraídos y devuelve `[]` o una lista de señales:
+
+```js
+{
+  id: 'formulario-credenciales-externo',
+  titulo: 'El formulario envía tu contraseña a otro dominio',
+  explicacion: 'Esta página pide contraseña, pero los datos se mandan a un dominio distinto del que ves en la barra.',
+  evidencia: { accion: 'https://colector.xyz/p.php', dominioPagina: 'mercadolibre-ayuda.com' },
+  peso: 35,                      // aporte al puntaje
+  confianza: 'alta',             // alta | media | baja
+  attack: ['T1566.002', 'T1056.003'],
+  categoria: 'pagina'            // pagina | url | dominio | correo
+}
+```
+
+### 3.1 Página (content script inyectado a pedido; solo lee el DOM)
+| id | Qué detecta | Peso orientativo | ATT&CK |
+|---|---|---|---|
+| formulario-credenciales-externo | input password cuyo form.action apunta a otro dominio, o a http | 35 | T1566.002, T1056.003 |
+| formulario-credenciales-http | campo de contraseña en página sin HTTPS | 25 | T1566.002 |
+| marca-suplantada | logo, título o textos de una marca de `datos/marcas.json` en un dominio que no le pertenece | 30 | T1656, T1036 |
+| favicon-ajeno | favicon cargado desde el dominio de una marca conocida | 10 | T1036 |
+| pide-datos-sensibles | campos de tarjeta, CVV, clave de banco, código 2FA, semilla de billetera | 20 | T1056.003 |
+| urgencia-presion | textos de urgencia o amenaza ("tu cuenta será suspendida", "últimas 24 horas") | 8 | T1566 |
+| codigo-ofuscado | scripts inline con eval/atob/unescape encadenados o cadenas codificadas largas | 10 | T1027 |
+| clic-derecho-bloqueado | bloqueo de clic derecho, de selección o de devtools | 5 | T1027 |
+| iframe-invisible | iframes ocultos o de tamaño 0 hacia otros dominios | 10 | T1189 |
+| descarga-automatica | descargas lanzadas sin interacción o adjuntos ejecutables (.exe, .scr, .js, .iso, .lnk, .hta) | 25 | T1204.002 |
+
+### 3.2 URL y dominio (local + consultas opcionales)
+| id | Qué detecta | Peso | ATT&CK |
+|---|---|---|---|
+| typosquatting | distancia de edición baja o sustitución de caracteres (0↔o, 1↔l, rn↔m) respecto de marcas protegidas | 30 | T1583.001 |
+| homografo-idn | punycode (`xn--`) o mezcla de alfabetos (cirílico en un dominio latino) | 30 | T1583.001, T1036 |
+| marca-en-subdominio | la marca aparece en un subdominio o en la ruta, no en el dominio registrado (`paypal.com.verificar-cuenta.xyz`) | 25 | T1036 |
+| tld-riesgo | TLD de `datos/tld-riesgo.json` | 5 | — |
+| ip-como-host | la URL usa una IP en vez de un dominio | 15 | T1583 |
+| arroba-en-url | `@` antes del host para disfrazar el destino real | 20 | T1036 |
+| acortador | acortador de URLs; se sigue la cadena de redirecciones sin cookies | 5 | T1608.005 |
+| redirecciones-encadenadas | más de 3 saltos o saltos entre dominios no relacionados | 10 | T1608.005 |
+| dominio-nuevo | dominio registrado hace menos de 30 días (consulta RDAP, opcional) | 20 | T1583.001 |
+| certificado-nuevo | primer certificado emitido hace menos de 7 días (consulta crt.sh, opcional) | 10 | T1588.004 |
+| texto-vs-destino | el texto del enlace muestra un dominio y el href lleva a otro | 25 | T1566.002 |
+
+Para obtener el "dominio registrado" se usa la **Public Suffix List** (incluida como archivo local en `datos/`), no un recorte ingenuo por puntos.
+
+### 3.3 Correo (v0.2, desde el mensaje original de Gmail)
+| id | Qué detecta | Peso | ATT&CK |
+|---|---|---|---|
+| spf-falla / dkim-falla / dmarc-falla | resultados en `Authentication-Results` | 15–25 | T1566 |
+| from-vs-return-path | dominio del From distinto del Return-Path o del Reply-To | 15 | T1656 |
+| nombre-visible-engañoso | nombre visible de una marca con una dirección de otro dominio | 20 | T1656 |
+| enlaces-sospechosos | se reutilizan los detectores de URL sobre cada enlace del cuerpo | variable | T1566.002 |
+| adjunto-riesgoso | adjuntos ejecutables, macros (.docm, .xlsm), archivos comprimidos con contraseña, HTML adjunto | 25 | T1566.001 |
+| urgencia-presion | igual que en la página | 8 | T1566 |
+
+### 3.4 Consultas externas (opcionales, desactivadas por defecto)
+- **RDAP** para la antigüedad del dominio y **crt.sh** para los certificados. Ninguna de las dos pide clave.
+- Solo se envía el dominio registrado.
+- Antes de implementar cada una, revisar sus términos de uso y sus límites, y documentarlos en `docs/PERMISOS.md`. Si un servicio falla, el análisis local sigue y se indica "consulta externa no disponible".
+- Las respuestas se guardan en caché local con vencimiento (24 h) para no repetir consultas.
+
+## 4. Puntaje
+- `puntaje = min(100, suma de pesos)`, con un tope por categoría para que muchas señales débiles no igualen una fuerte.
+- **Combinaciones que elevan el nivel:** marca suplantada + formulario de credenciales ⇒ mínimo "Alto".
+- **Dominios de confianza** (los de las marcas protegidas y la lista del usuario) bajan el peso de las señales de contenido, pero nunca anulan las de URL y dominio.
+- **Niveles:** 0–9 Sin señales · 10–29 Bajo · 30–54 Medio · 55–79 Alto · 80–100 Crítico.
+- **Confianza:** alta si hay al menos una señal de confianza alta; si no, media o baja.
+- Los pesos viven en `ext/src/pesos.js` para ajustarlos con la medición, y cada cambio de pesos se registra en `docs/DECISIONES.md` con las métricas antes y después.
+
+## 5. Informe SOC (v0.3)
+Markdown y JSON con:
+- Fecha y hora (UTC y local), URL analizada, dominio registrado, veredicto, puntaje y confianza.
+- Resumen de 3 líneas: qué es, qué intenta y qué hacer.
+- Tabla de señales con evidencia y ATT&CK.
+- **IOC:** dominios, URLs, IPs y hashes SHA-256 de adjuntos si los hay. Se muestran "defangeados" (`hxxps://dominio[.]xyz`) para copiarlos sin riesgo.
+- Recomendaciones: no ingresar datos, reportar el sitio (con enlaces a los formularios oficiales de reporte), cambiar la contraseña si ya se ingresó.
+
+## 6. Métricas
+- **Conjunto de prueba:** URLs de phishing recientes de feeds públicos (por ejemplo, OpenPhish community, que no pide clave, revisando sus términos) y URLs legítimas (sitios populares y páginas de inicio de sesión reales).
+- **Importante:** la medición **no** visita los sitios maliciosos con un navegador real. Mide solo los detectores de URL y dominio, más fixtures de páginas guardadas a mano en `pruebas/fixtures/`. Si alguna vez se renderiza algo, se hace en un contenedor aislado y sin credenciales.
+- Se informan precisión, exhaustividad (recall), tasa de falsos positivos y la matriz de confusión, separadas por detector y en conjunto.
+- Los resultados se publican en el README con fecha, tamaño de la muestra y limitaciones explicadas con honestidad.
+
+## 7. Arquitectura
+```
+ext/
+  manifest.json          MV3; permisos: activeTab, scripting, sidePanel, storage, contextMenus
+  src/fondo.js           service worker: menú contextual, insignia, consultas externas, seguimiento de redirecciones
+  src/extraer-pagina.js  función inyectada que devuelve un objeto plano con lo necesario del DOM (sin enviar el HTML completo)
+  src/detectores/        pagina.js, url.js, correo.js (funciones puras)
+  src/dominio.js         Public Suffix List, normalización, punycode, distancia de edición
+  src/consultas.js       clientes de RDAP y crt.sh (con caché)
+  src/puntaje.js, pesos.js
+  src/informe.js         Markdown, JSON y defang
+  panel.html/.js, opciones.html/.js, estilos/
+  datos/                 marcas.json, tld-riesgo.json, urgencia.json, public_suffix_list.dat
+```
+- **Flujo:** clic → `chrome.scripting.executeScript(extraer-pagina)` → objeto plano → detectores → consultas opcionales en el service worker → puntaje → panel.
+- Los mensajes entre la página y la extensión se validan (forma y tipos) antes de usarse: el contenido de la página es **no confiable**.
+- Nada del DOM analizado se inserta con innerHTML en el panel; siempre `textContent`.
+
+## 8. Interfaz
+- **Panel lateral:** encabezado con veredicto grande (texto, ícono y color), puntaje y confianza; debajo, señales ordenadas por peso, cada una desplegable con explicación, evidencia y ATT&CK (con enlace a attack.mitre.org).
+- **Estados:** sin analizar, analizando (esqueleto), sin señales, con señales, error, página no analizable (chrome://, Web Store, PDF).
+- **Dirección estética sugerida:** "consola de analista" sobria pero viva: superficie oscura cálida o clara a elección del paso 0 del DESIGN.md, una tipografía mono para la evidencia y los IOC, y el nivel de riesgo como protagonista. Evitar el cliché hacker (verde sobre negro, fuentes de terminal en todo, efectos glitch).
+- Motion "vivo": el medidor de puntaje se llena hasta su valor, las señales entran escalonadas y el ícono del escudo reacciona al terminar el análisis.
+
+## 9. Documentación y publicación
+- **README.md (español) y README.en.md:** qué es, GIF de la demo, cómo instalarla, cómo funciona (diagrama), detectores con ATT&CK, privacidad y permisos, métricas, limitaciones, hoja de ruta y licencia (MIT).
+- **docs/DECISIONES.md:** por qué análisis local, por qué funciones puras, por qué estos pesos, qué se descartó y por qué.
+- **docs/DEMO.md:** guion de una demo de 60–90 s: un correo falso analizado señal por señal, con el informe al final. Usar **fixtures propios y marcas ficticias o claramente rotuladas como ejemplo**; nunca phishing real activo en pantalla.
+- **Chrome Web Store:** publicación pública cuando la v0.1 esté estable. Política de privacidad en `docs/PRIVACIDAD.md`. Para la tienda **no** se usa el campo `"key"` del manifest.
+
+## 10. Criterios de terminado de la v0.1
+- [ ] Carga sin errores en Chrome; permisos justificados en docs/PERMISOS.md.
+- [ ] Al menos 12 detectores de página y URL con pruebas unitarias que pasan.
+- [ ] Fixtures: 10 páginas de phishing simuladas (marcas ficticias) y 10 legítimas; ninguna legítima por encima de "Bajo".
+- [ ] Panel accesible (teclado, lector de pantalla, contraste AA) y `design-verify.js` sin fallas.
+- [ ] README con GIF y sección de privacidad.
+- [ ] Cambios registrados en commits de git y decisiones al día.

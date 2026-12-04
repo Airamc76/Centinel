@@ -1,0 +1,10 @@
+# Claves y secretos: nunca al repositorio
+*.pem
+.env
+*.key
+# Dependencias y resultados locales
+node_modules/
+dist/
+*.zip
+pruebas/resultados/
+datos/feeds-descargados/
