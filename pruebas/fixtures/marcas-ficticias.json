@@ -1,0 +1,38 @@
+[
+  {
+    "nombre": "Banco Aurora",
+    "claves": [
+      "bancoaurora"
+    ],
+    "dominios": [
+      "bancoaurora.example"
+    ]
+  },
+  {
+    "nombre": "PagoNube",
+    "claves": [
+      "pagonube"
+    ],
+    "dominios": [
+      "pagonube.example"
+    ]
+  },
+  {
+    "nombre": "StreamBox",
+    "claves": [
+      "streambox"
+    ],
+    "dominios": [
+      "streambox.example"
+    ]
+  },
+  {
+    "nombre": "Correo Veloz",
+    "claves": [
+      "correoveloz"
+    ],
+    "dominios": [
+      "correoveloz.example"
+    ]
+  }
+]

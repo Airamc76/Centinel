@@ -14,8 +14,11 @@ function aAscii(nombre) {
 
 /** Lee el texto de public_suffix_list.dat y lo deja listo para consultar. */
 export function crearListaSufijos(texto) {
-  const lista = { reglas: new Set(), comodines: new Set(), excepciones: new Set() };
+  const lista = { reglas: new Set(), comodines: new Set(), excepciones: new Set(), privados: new Set() };
+  let enPrivados = false;
   for (const linea of texto.split('\n')) {
+    // La sección privada son sufijos de empresas que alojan sitios de terceros (github.io, web.app).
+    if (linea.includes('===BEGIN PRIVATE DOMAINS===')) enPrivados = true;
     let regla = linea.trim().split(/\s/)[0];
     if (!regla || regla.startsWith('//')) continue;
     let destino = lista.reglas;
@@ -27,7 +30,9 @@ export function crearListaSufijos(texto) {
       regla = regla.slice(2);
     }
     const ascii = aAscii(regla);
-    if (ascii) destino.add(ascii);
+    if (!ascii) continue;
+    destino.add(ascii);
+    if (enPrivados) lista.privados.add(ascii);
   }
   return lista;
 }
@@ -35,30 +40,35 @@ export function crearListaSufijos(texto) {
 /**
  * Separa un host (ya en ASCII y minúsculas) en sufijo público, dominio registrado y subdominio.
  * `conocido` indica si el sufijo figura en la lista o salió de la regla por defecto.
+ * `alojamiento` indica que cualquiera puede crear un sitio bajo ese sufijo.
  */
 export function separarDominio(host, lista) {
   const etiquetas = host.split('.');
   let inicioSufijo = etiquetas.length - 1;
   let conocido = false;
+  let regla = null;
 
   for (let i = 0; i < etiquetas.length; i++) {
     const candidato = etiquetas.slice(i).join('.');
     const padre = etiquetas.slice(i + 1).join('.');
     if (lista.excepciones.has(candidato)) {
       inicioSufijo = i + 1;
+      regla = padre;
       conocido = true;
       break;
     }
     if (lista.reglas.has(candidato) || (padre && lista.comodines.has(padre))) {
       inicioSufijo = i;
+      regla = lista.reglas.has(candidato) ? candidato : padre;
       conocido = true;
       break;
     }
   }
 
   const sufijo = etiquetas.slice(inicioSufijo).join('.');
+  const alojamiento = lista.privados.has(regla);
   if (inicioSufijo === 0) {
-    return { sufijo, dominioRegistrado: null, etiqueta: null, subdominio: '', conocido };
+    return { sufijo, dominioRegistrado: null, etiqueta: null, subdominio: '', conocido, alojamiento };
   }
   return {
     sufijo,
@@ -66,6 +76,7 @@ export function separarDominio(host, lista) {
     etiqueta: etiquetas[inicioSufijo - 1],
     subdominio: etiquetas.slice(0, inicioSufijo - 1).join('.'),
     conocido,
+    alojamiento,
   };
 }
 
@@ -179,20 +190,26 @@ export function esIPPrivada(host) {
     || (a === 169 && b === 254);
 }
 
+// Topes para que una dirección hostil no congele el análisis.
+const LARGO_MAXIMO_URL = 8192;
+const LARGO_MAXIMO_HOST = 253;
+
 /** Descompone una URL http o https. Devuelve null si no se puede analizar. */
 export function descomponerURL(texto, lista) {
+  if (typeof texto !== 'string') return null;
   let url;
   try {
-    url = new URL(texto);
+    url = new URL(texto.slice(0, LARGO_MAXIMO_URL));
   } catch {
     return null;
   }
   if (url.protocol !== 'http:' && url.protocol !== 'https:') return null;
 
   const host = url.hostname.replace(/\.$/, '');
+  if (host.length > LARGO_MAXIMO_HOST) return null;
   const esIP = host.startsWith('[') || esIPv4(host);
   const partes = esIP
-    ? { sufijo: '', dominioRegistrado: null, etiqueta: null, subdominio: '', conocido: false }
+    ? { sufijo: '', dominioRegistrado: null, etiqueta: null, subdominio: '', conocido: false, alojamiento: false }
     : separarDominio(host, lista);
 
   return {
@@ -201,7 +218,7 @@ export function descomponerURL(texto, lista) {
     usuario: url.username,
     host,
     hostLegible: hostLegible(host),
-    ruta: url.pathname + url.search,
+    camino: url.pathname,
     esIP,
     ...partes,
   };

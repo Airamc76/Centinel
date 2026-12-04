@@ -10,4 +10,8 @@ export const datos = {
   tldRiesgo: JSON.parse(leer('tld-riesgo.json')),
   acortadores: JSON.parse(leer('acortadores.json')),
   palabrasGancho: JSON.parse(leer('palabras-gancho.json')),
+  alojamientos: JSON.parse(leer('alojamientos.json')),
+  urgencia: JSON.parse(leer('urgencia.json')),
+  proveedoresIdentidad: JSON.parse(leer('proveedores-identidad.json')),
+  marcosConocidos: JSON.parse(leer('marcos-conocidos.json')),
 };

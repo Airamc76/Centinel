@@ -5,6 +5,11 @@
   "type": "module",
   "license": "MIT",
   "scripts": {
-    "test": "node --test \"pruebas/**/*.test.js\""
+    "test": "node --test \"pruebas/**/*.test.js\"",
+    "test:navegador": "node --test pruebas/e2e.js",
+    "medir": "node pruebas/medir.js"
+  },
+  "devDependencies": {
+    "playwright": "^1.65.1"
   }
 }

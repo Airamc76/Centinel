@@ -23,6 +23,12 @@ detecta('marca-en-subdominio', [
   'https://paypal.com.verificar-cuenta.xyz/', 'https://mercadopago.ejemplo-falso.com/',
   'https://ejemplo-falso.com/paypal.com/entrar',
 ]);
+detecta('alojamiento-gratuito', ['https://alguien.github.io/', 'https://tienda-de-ejemplo.weebly.com/']);
+detecta('marca-en-subdominio', [
+  'https://profilefacebook-0698.ejemplo-falso.com/', 'https://appleid.apple.com-signin.ejemplo-falso.com/',
+  'https://amazon.login-ejemplo.net/', 'https://algo-random.workers.dev/netflix/login',
+]);
+detecta('combosquatting', ['https://chatwhatsappgrupo.com/', 'https://microsoftayudas.com/']);
 detecta('tld-riesgo', ['https://cualquier-cosa.top/']);
 detecta('ip-como-host', ['http://203.0.113.7/entrar']);
 detecta('arroba-en-url', ['https://paypal.com@ejemplo-falso.com/']);
@@ -36,10 +42,27 @@ test('las URL legítimas no generan señales', () => {
     'https://www.apply.com/', 'https://stream.com/', 'https://paypay.ne.jp/', 'https://email.com/',
     'https://www.amazon.es/', 'https://gitlab.com/', 'http://192.168.0.1/login', 'http://localhost:3000/',
     'https://www.santander.com.ar/', 'https://green-apple.com/',
-    'https://cloud.com/', 'https://mi-cloud.com/', 'https://finance.com/', 'https://yahoo-finance.com/',
-    'https://github.githubassets.com/',
+    'https://cloud.com/', 'https://mi-cloud.com/', 'https://finance.com/', 'https://mi-finance.com/', 'https://microhost.pl/', 'https://stagram.com/', 'https://letelegramme.fr/',
+    'https://github.githubassets.com/', 'https://papal.com/', 'https://pineapple-center.com/',
+    'https://pineapplecenter.com/', 'https://duckduckgo.com/?q=paypal.com',
+    'https://ejemplo.com/salir?url=google.com', 'https://attorney.example.com/', 'https://amazon.example.org/',
   ];
   for (const url of legitimas) assert.deepEqual(ids(url), [], url);
+});
+
+test('detecta una marca usada en un alojamiento de terceros', () => {
+  for (const url of ['https://paypal.github.io/', 'https://paypal.web.app/', 'https://netflix.pages.dev/',
+    'https://mercadolibre.netlify.app/', 'https://paypal.s3.amazonaws.com/entrar']) {
+    assert.ok(ids(url).includes('marca-en-subdominio'), url);
+  }
+  assert.deepEqual(ids('https://alguien.github.io/'), ['alojamiento-gratuito']);
+});
+
+test('una dirección hostil enorme no congela el análisis', () => {
+  const inicio = performance.now();
+  detectarURL('https://' + 'a.'.repeat(20000) + 'com/', datos);
+  detectarURL('https://ejemplo.com/' + 'a/'.repeat(2500000), datos);
+  assert.ok(performance.now() - inicio < 1000);
 });
 
 test('un mismo engaño en el nombre no se puntúa dos veces', () => {
@@ -76,6 +99,8 @@ test('texto y destino coherentes o sin dominio no generan señal', () => {
     { texto: 'informe.zip', href: 'https://ejemplo.com/informe.zip' },
     { texto: 'node.js', href: 'https://ejemplo.com/' },
     { texto: 'ana@ejemplo.com', href: 'https://otro.com/' },
+    { texto: 'ASP.NET', href: 'https://ejemplo.com/' },
+    { texto: 'main.rs', href: 'https://ejemplo.com/' },
   ];
   for (const c of casos) assert.deepEqual(detectarTextoVsDestino(c, datos), [], c.texto);
 });

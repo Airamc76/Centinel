@@ -24,4 +24,25 @@ Archivo de publicsuffix.org, versión 2026-12-03, licencia MPL 2.0. Incluye la s
 - La marca en la ruta solo cuenta si aparece su dominio completo.
 - Las IP de red local no puntúan.
 
-Los pesos todavía no están validados con métricas. Cualquier cambio posterior se registra aquí con las cifras de antes y después.
+## 2026-12-04 · Puntaje
+- Una señal es débil hasta 10 puntos. Las débiles de una categoría suman como máximo 20, y cada categoría como máximo 70.
+- Imitar una marca (`marca-suplantada`, `typosquatting` u `homografo-idn`) y pedir contraseña lleva como mínimo a 55 ("Alto"). El ajuste se muestra aparte para que los puntos cuadren.
+- En un dominio de confianza las señales de contenido pesan un 25 %.
+
+## 2026-12-04 · Reglas contra falsos positivos en páginas
+- `marca-suplantada` exige que la página pida contraseña o datos sensibles: nombrar una marca es normal en noticias y tutoriales.
+- "Continuar con Google" y similares no cuentan.
+- Enviar la contraseña a un proveedor de identidad conocido (Auth0, Okta, Microsoft, Google) no es sospechoso. Un formulario de Google Forms sí.
+
+## 2026-12-04 · Resistencia a páginas hostiles
+- El extractor lee el DOM con los métodos de los prototipos: un `<img name="title">` no puede falsear la lectura.
+- Antes de comparar texto se quitan caracteres invisibles y se unifican letras de alfabetos mezclados.
+- Hay topes de largo en direcciones y en todo lo que llega de la página.
+
+## 2026-12-04 · Fuente de phishing para medir
+Phishing.Database (licencia MIT, sin clave). Se descartó OpenPhish community porque sus términos restringen publicar información derivada sin permiso.
+
+## 2026-12-04 · Cambios después de la primera medición
+Muestra de ajuste de 5.000 y 5.000, alerta desde "Bajo": la exhaustividad pasó de 4,6 % a 9,1 %, con falsos positivos en 0,1 % antes y después. Cambios: 13 marcas más, nombres largos reconocidos dentro de otras palabras, marca en el camino de sitios dudosos, y umbral de dos cambios de letra solo desde 10 letras. En muestras no usadas para ajustar: 8,5 % y 9,1 %.
+
+`alojamiento-gratuito` se dejó en 5 puntos a propósito. Con más peso subiría la detección, pero marcaría sitios personales legítimos que la lista de control (portadas de dominios populares) no contiene.

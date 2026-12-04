@@ -64,7 +64,7 @@ test('descompone URL y descarta otros protocolos', () => {
   const u = descomponerURL('https://Login.PayPal.com./ruta?x=1', lista);
   assert.equal(u.host, 'login.paypal.com');
   assert.equal(u.subdominio, 'login');
-  assert.equal(u.ruta, '/ruta?x=1');
+  assert.equal(u.camino, '/ruta');
   assert.equal(descomponerURL('javascript:alert(1)', lista), null);
   assert.equal(descomponerURL('no es una url', lista), null);
 });

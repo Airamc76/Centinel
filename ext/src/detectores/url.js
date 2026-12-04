@@ -1,15 +1,11 @@
 // Detectores de URL y dominio. Son funciones puras: reciben texto y listas, devuelven señales.
 //
-// `datos` = { listaSufijos, marcas, tldRiesgo, acortadores, palabrasGancho }
+// `datos` = { listaSufijos, marcas, tldRiesgo, acortadores, palabrasGancho, alojamientos }
 
-import { PESOS } from '../pesos.js';
+import { senal } from './senal.js';
 import {
   decodificarPunycode, descomponerURL, distanciaEdicion, esIPPrivada, esqueleto, mezclaAlfabetos,
 } from '../dominio.js';
-
-function senal(id, { titulo, explicacion, evidencia, confianza, attack, categoria }) {
-  return { id, titulo, explicacion, evidencia, peso: PESOS[id], confianza, attack, categoria };
-}
 
 function marcaDe(dominioRegistrado, marcas) {
   return marcas.find((m) => m.dominios.includes(dominioRegistrado)) ?? null;
@@ -22,6 +18,9 @@ function* clavesDeMarcas(marcas) {
     }
   }
 }
+
+// Un nombre así de largo no aparece por casualidad dentro de otro.
+const LARGO_DISTINTIVO = 7;
 
 const trozos = (texto) => texto.split(/[.-]/).filter(Boolean);
 const tieneGancho = (texto, datos) => datos.palabrasGancho.some((p) => texto.includes(p));
@@ -77,7 +76,7 @@ function buscarImitacion(u, datos) {
       if (clave.length >= 4 && esqueleto(pieza) === esqueleto(clave)) {
         return { marca, clave, pieza, tecnica: 'caracteres que se confunden' };
       }
-      const limite = clave.length >= 9 ? 2 : clave.length >= 6 ? 1 : 0;
+      const limite = clave.length >= 10 ? 2 : clave.length >= 6 ? 1 : 0;
       if (limite && distanciaEdicion(pieza, clave) <= limite) {
         return { marca, clave, pieza, tecnica: 'letras cambiadas, agregadas u omitidas' };
       }
@@ -110,10 +109,13 @@ function detectarTyposquatting(u, datos) {
 
 function detectarCombosquatting(u, datos) {
   const partes = u.etiqueta.split('-');
-  const hallazgo = [...clavesDeMarcas(datos.marcas)].find(({ clave, comun }) => {
-    if (u.etiqueta === clave) return false;
+  const hallazgo = [...clavesDeMarcas(datos.marcas)].find(({ marca, clave, comun }) => {
+    if (u.etiqueta === clave || marca.excepciones?.some((e) => e.includes(clave) && u.etiqueta.includes(e))) return false;
     const resto = u.etiqueta.replace(clave, ' ');
     if (partes.includes(clave)) return !comun || tieneGancho(resto, datos);
+    // En una palabra común, el nombre pegado solo cuenta al inicio: "pineapple" no es Apple.
+    if (comun && !partes.some((p) => p.startsWith(clave))) return false;
+    if (!comun && clave.length >= LARGO_DISTINTIVO) return u.etiqueta.includes(clave);
     return clave.length >= 5 && u.etiqueta.includes(clave) && tieneGancho(resto, datos);
   });
   if (!hallazgo) return [];
@@ -130,20 +132,34 @@ function detectarCombosquatting(u, datos) {
 
 function detectarMarcaFueraDeLugar(u, datos) {
   const sub = `.${u.subdominio}.`;
-  const ruta = u.ruta.toLowerCase();
+  // Solo el camino: una marca en los parámetros de una búsqueda no engaña a nadie.
+  const segmentos = new Set(u.camino.toLowerCase().split('/'));
+
+  // En un hosting de terceros o una terminación riesgosa, la marca en el camino pesa más.
+  const sitioDudoso = u.alojamiento || datos.tldRiesgo.includes(tldDe(u.sufijo));
+  const palabrasDelCamino = u.camino.toLowerCase().split(/[^a-z0-9]+/);
+  const caminoConGancho = sitioDudoso && tieneGancho(u.camino.toLowerCase(), datos);
 
   for (const marca of datos.marcas) {
-    const completo = marca.dominios.find((d) => sub.includes(`.${d}.`) || sub.includes(`.${d.replaceAll('.', '-')}.`));
-    const enRuta = completo ? null : marca.dominios.find((d) => ruta.split(/[/=?&]/).includes(d));
-    const clave = completo || enRuta
-      ? null
-      : marca.claves.find((c) => trozos(u.subdominio).includes(c) && !marca.comunes?.includes(c));
-    if (!completo && !enRuta && !clave) continue;
+    const completo = marca.dominios.find((d) => [`.${d}.`, `.${d}-`, `.${d.replaceAll('.', '-')}.`, `.${d.replaceAll('.', '-')}-`]
+      .some((forma) => sub.includes(forma)));
+    const enRuta = completo ? null : marca.dominios.find((d) => segmentos.has(d));
+    // En un alojamiento de terceros, el nombre elegido por quien publica es el primero.
+    const nombres = u.alojamiento ? [...trozos(u.subdominio), u.etiqueta] : trozos(u.subdominio);
+    const clave = completo || enRuta ? null : marca.claves.find((c) => {
+      if (marca.comunes?.includes(c)) return nombres.includes(c) && tieneGancho(u.host.replace(c, ' '), datos);
+      return nombres.includes(c) || (c.length >= LARGO_DISTINTIVO && u.subdominio.includes(c));
+    });
+    const claveEnCamino = completo || enRuta || clave || !caminoConGancho ? null
+      : marca.claves.find((c) => !marca.comunes?.includes(c) && palabrasDelCamino.includes(c));
+    if (!completo && !enRuta && !clave && !claveEnCamino) continue;
 
     return [senal('marca-en-subdominio', {
       titulo: `El nombre de ${marca.nombre} aparece donde no manda`,
-      explicacion: `El sitio real es "${u.dominioRegistrado}". El texto de ${marca.nombre} está ${enRuta ? 'en la ruta' : 'antes del dominio'} para dar confianza.`,
-      evidencia: { host: u.host, dominioReal: u.dominioRegistrado, textoUsado: completo ?? enRuta ?? clave },
+      explicacion: u.alojamiento && clave === u.etiqueta
+        ? `"${u.sufijo}" permite que cualquiera cree un sitio. Que se llame "${clave}" no significa que sea de ${marca.nombre}.`
+        : `El sitio real es "${u.dominioRegistrado}". El texto de ${marca.nombre} está ${enRuta || claveEnCamino ? 'en la ruta' : 'antes del dominio'} para dar confianza.`,
+      evidencia: { host: u.host, dominioReal: u.dominioRegistrado, textoUsado: completo ?? enRuta ?? clave ?? claveEnCamino },
       confianza: completo ? 'alta' : 'media',
       attack: ['T1036'],
       categoria: 'dominio',
@@ -161,6 +177,19 @@ function detectarAcortador(u, datos) {
     confianza: 'baja',
     attack: ['T1608.005'],
     categoria: 'url',
+  })];
+}
+
+function detectarAlojamiento(u, datos) {
+  const propio = datos.alojamientos.includes(u.dominioRegistrado) && u.subdominio && u.subdominio !== 'www';
+  if (!u.alojamiento && !propio) return [];
+  return [senal('alojamiento-gratuito', {
+    titulo: 'El sitio está en un servicio donde cualquiera puede publicar',
+    explicacion: 'Hay muchos sitios legítimos así, pero una empresa o un banco no suele pedir datos desde ellos.',
+    evidencia: { servicio: propio ? u.dominioRegistrado : u.sufijo },
+    confianza: 'baja',
+    attack: ['T1583.006'],
+    categoria: 'dominio',
   })];
 }
 
@@ -208,6 +237,7 @@ export function detectarURL(texto, datos) {
     senales.push(...(typo.length ? typo : detectarCombosquatting(u, datos)));
   }
   senales.push(...detectarMarcaFueraDeLugar(u, datos));
+  senales.push(...detectarAlojamiento(u, datos));
 
   if (datos.tldRiesgo.includes(tldDe(u.sufijo))) {
     senales.push(senal('tld-riesgo', {
@@ -223,13 +253,14 @@ export function detectarURL(texto, datos) {
 }
 
 // Terminaciones que casi siempre son nombres de archivo cuando aparecen sueltas en un texto.
-const PARECE_ARCHIVO = /\.(zip|mov|md|sh|py|pl|so|ai|app)$/i;
+const PARECE_ARCHIVO = /\.(zip|mov|md|sh|py|pl|rs|so|ai|app)$/i;
+const NOMBRES_TECNICOS = new Set(['asp.net', 'vb.net', 'ado.net', 'socket.io']);
 
 function destinoQueMuestra(texto, datos) {
   const limpio = texto.trim().replace(/[.,;:)]+$/, '');
-  if (/\s/.test(limpio) || limpio.includes('@') || !limpio.includes('.')) return null;
+  if (limpio.length > 300 || /\s/.test(limpio) || limpio.includes('@') || !limpio.includes('.')) return null;
   const explicito = /^(https?:\/\/|www\.)/i.test(limpio);
-  if (!explicito && PARECE_ARCHIVO.test(limpio)) return null;
+  if (!explicito && (PARECE_ARCHIVO.test(limpio) || NOMBRES_TECNICOS.has(limpio.toLowerCase()))) return null;
   const u = descomponerURL(/^https?:\/\//i.test(limpio) ? limpio : `http://${limpio}`, datos.listaSufijos);
   return u?.dominioRegistrado && u.conocido ? u : null;
 }
@@ -256,6 +287,7 @@ export function detectarTextoVsDestino({ texto, href }, datos) {
 
 /** `cadena` = URLs recorridas en orden, empezando por la original. */
 export function detectarRedirecciones(cadena, datos) {
+  if (cadena.length < 2) return [];
   const saltos = cadena.length - 1;
   const dominios = new Set(cadena.map((href) => {
     const u = descomponerURL(href, datos.listaSufijos);

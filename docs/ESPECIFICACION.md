@@ -80,6 +80,9 @@ Cada detector es una **función pura** que recibe datos ya extraídos y devuelve
 | dominio-nuevo | dominio registrado hace menos de 30 días (consulta RDAP, opcional) | 20 | T1583.001 |
 | certificado-nuevo | primer certificado emitido hace menos de 7 días (consulta crt.sh, opcional) | 10 | T1588.004 |
 | texto-vs-destino | el texto del enlace muestra un dominio y el href lleva a otro | 25 | T1566.002 |
+| combosquatting | nombre de marca combinado con otras palabras en el dominio registrado | 25 | T1583.001, T1036 |
+| alojamiento-gratuito | sitio en un servicio donde cualquiera puede publicar | 5 | T1583.006 |
+| dominio-internacional | punycode legítimo, sin mezcla de alfabetos ni imitación | 5 | — |
 
 Para obtener el "dominio registrado" se usa la **Public Suffix List** (incluida como archivo local en `datos/`), no un recorte ingenuo por puntos.
 
@@ -116,7 +119,7 @@ Markdown y JSON con:
 - Recomendaciones: no ingresar datos, reportar el sitio (con enlaces a los formularios oficiales de reporte), cambiar la contraseña si ya se ingresó.
 
 ## 6. Métricas
-- **Conjunto de prueba:** URLs de phishing recientes de feeds públicos (por ejemplo, OpenPhish community, que no pide clave, revisando sus términos) y URLs legítimas (sitios populares y páginas de inicio de sesión reales).
+- **Conjunto de prueba:** URLs de phishing recientes de feeds públicos (Phishing.Database, con licencia MIT y sin clave) y URLs legítimas (sitios populares y páginas de inicio de sesión reales).
 - **Importante:** la medición **no** visita los sitios maliciosos con un navegador real. Mide solo los detectores de URL y dominio, más fixtures de páginas guardadas a mano en `pruebas/fixtures/`. Si alguna vez se renderiza algo, se hace en un contenedor aislado y sin credenciales.
 - Se informan precisión, exhaustividad (recall), tasa de falsos positivos y la matriz de confusión, separadas por detector y en conjunto.
 - Los resultados se publican en el README con fecha, tamaño de la muestra y limitaciones explicadas con honestidad.
@@ -127,13 +130,16 @@ ext/
   manifest.json          MV3; permisos: activeTab, scripting, sidePanel, storage, contextMenus
   src/fondo.js           service worker: menú contextual, insignia, consultas externas, seguimiento de redirecciones
   src/extraer-pagina.js  función inyectada que devuelve un objeto plano con lo necesario del DOM (sin enviar el HTML completo)
-  src/detectores/        pagina.js, url.js, correo.js (funciones puras)
+  src/detectores/        pagina.js, url.js, correo.js, senal.js (funciones puras)
+  src/validar-pagina.js  valida y recorta lo que llega de la página
+  src/analizar.js        junta detectores y puntaje
   src/dominio.js         Public Suffix List, normalización, punycode, distancia de edición
   src/consultas.js       clientes de RDAP y crt.sh (con caché)
   src/puntaje.js, pesos.js
   src/informe.js         Markdown, JSON y defang
   panel.html/.js, opciones.html/.js, estilos/
-  datos/                 marcas.json, tld-riesgo.json, urgencia.json, public_suffix_list.dat
+  datos/                 marcas, tld-riesgo, acortadores, alojamientos, palabras-gancho, urgencia,
+                         proveedores-identidad, marcos-conocidos y public_suffix_list.dat
 ```
 - **Flujo:** clic → `chrome.scripting.executeScript(extraer-pagina)` → objeto plano → detectores → consultas opcionales en el service worker → puntaje → panel.
 - Los mensajes entre la página y la extensión se validan (forma y tipos) antes de usarse: el contenido de la página es **no confiable**.
@@ -153,8 +159,8 @@ ext/
 
 ## 10. Criterios de terminado de la v0.1
 - [ ] Carga sin errores en Chrome; permisos justificados en docs/PERMISOS.md.
-- [ ] Al menos 12 detectores de página y URL con pruebas unitarias que pasan.
-- [ ] Fixtures: 10 páginas de phishing simuladas (marcas ficticias) y 10 legítimas; ninguna legítima por encima de "Bajo".
+- [x] Al menos 12 detectores de página y URL con pruebas unitarias que pasan.
+- [x] Fixtures: 10 páginas de phishing simuladas (marcas ficticias) y 10 legítimas; ninguna legítima por encima de "Bajo".
 - [ ] Panel accesible (teclado, lector de pantalla, contraste AA) y `design-verify.js` sin fallas.
 - [ ] README con GIF y sección de privacidad.
 - [ ] Cambios registrados en commits de git y decisiones al día.
