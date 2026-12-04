@@ -1,0 +1,150 @@
+/* Centinel · "ficha de incidente". Identidad en DESIGN.md. */
+@font-face { font-family: "Bricolage Grotesque"; src: url("../fuentes/bricolage-grotesque.woff2") format("woff2"); font-weight: 200 800; font-display: swap; }
+@font-face { font-family: "IBM Plex Sans"; src: url("../fuentes/plex-sans-400.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "IBM Plex Sans"; src: url("../fuentes/plex-sans-600.woff2") format("woff2"); font-weight: 600; font-display: swap; }
+@font-face { font-family: "IBM Plex Mono"; src: url("../fuentes/plex-mono-400.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+
+:root {
+  color-scheme: light dark;
+  --background: #F3F6F5; --foreground: #132120; --card: #FFFFFF; --muted: #E6ECEB; --muted-foreground: #485957;
+  --primary: #0A5A61; --primary-foreground: #FFFFFF; --border: #CBD6D4; --border-control: #6F827F; --ring: #0A5A61;
+  --nivel-sin: #40585A; --nivel-bajo: #1B5A8C; --nivel-medio: #7C4F00; --nivel-alto: #9E3F0A; --nivel-critico: #981A30;
+  --radius-sm: 4px; --radius-md: 8px; --radius-lg: 14px;
+  --font-display: "Bricolage Grotesque", sans-serif; --font-body: "IBM Plex Sans", sans-serif; --font-mono: "IBM Plex Mono", monospace;
+  --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px; --space-6: 24px; --space-8: 32px;
+  --icon-sm: 16px; --icon-md: 20px; --icon-xl: 32px;
+  --dur-instant: 100ms; --dur-fast: 160ms; --dur-base: 240ms; --dur-slow: 400ms; --dur-page: 640ms;
+  --ease-out: cubic-bezier(.16, 1, .3, 1); --ease-in-out: cubic-bezier(.65, 0, .35, 1);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #101716; --foreground: #EAF1EF; --card: #192321; --muted: #23312F; --muted-foreground: #A8BBB8;
+    --primary: #72C7CE; --primary-foreground: #05272A; --border: #2E3D3B; --border-control: #6B817E; --ring: #72C7CE;
+    --nivel-sin: #B4C6C3; --nivel-bajo: #8FC2F0; --nivel-medio: #EDBC5E; --nivel-alto: #F79E6E; --nivel-critico: #FF94A4;
+  }
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+body {
+  margin: 0 auto; max-width: 560px; min-height: 100vh; display: flex; flex-direction: column;
+  padding: var(--space-4); gap: var(--space-4);
+  background: var(--background); color: var(--foreground);
+  font: 400 0.9375rem/1.55 var(--font-body); font-synthesis: none; overflow-wrap: anywhere;
+}
+h1, h2, h3, p, ol, ul, dl, dd { margin: 0; }
+h1, h2, h3 { font-family: var(--font-display); line-height: 1.15; text-wrap: balance; }
+h1 { font-size: 1.125rem; font-weight: 700; letter-spacing: -0.01em; }
+h2 { font-size: 1.75rem; font-weight: 700; letter-spacing: -0.025em; }
+h3 { font-size: 1rem; font-weight: 600; margin-bottom: var(--space-2); }
+p { text-wrap: pretty; }
+:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+.solo-lectores { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+.marca { display: flex; align-items: center; gap: var(--space-2); }
+.logo { width: 28px; height: 28px; fill: none; stroke: var(--primary); stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
+.logo .pupila { stroke-width: 4; }
+
+main { display: flex; flex-direction: column; gap: var(--space-6); flex: 1; }
+footer { color: var(--muted-foreground); font-size: 0.8125rem; border-top: 1px solid var(--border); padding-top: var(--space-3); }
+
+.icono { width: var(--icon-md); height: var(--icon-md); flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* Veredicto: la superficie toma el tono del nivel; el nombre y el ícono lo dicen sin depender del color. */
+.veredicto, .consejo, .mensaje { border-radius: var(--radius-lg); padding: var(--space-4); }
+.veredicto {
+  --nivel: var(--nivel-sin);
+  display: flex; flex-direction: column; gap: var(--space-2);
+  background: color-mix(in oklab, var(--nivel) 9%, var(--card));
+  border: 1px solid color-mix(in oklab, var(--nivel) 35%, var(--card));
+}
+.veredicto[data-nivel="bajo"] { --nivel: var(--nivel-bajo); }
+.veredicto[data-nivel="medio"] { --nivel: var(--nivel-medio); }
+.veredicto[data-nivel="alto"] { --nivel: var(--nivel-alto); }
+.veredicto[data-nivel="critico"] { --nivel: var(--nivel-critico); }
+.origen { font-size: 0.8125rem; font-weight: 600; color: var(--muted-foreground); }
+.veredicto-cabeza { display: flex; align-items: center; gap: var(--space-3); color: var(--nivel); }
+.icono-nivel { width: var(--icon-xl); height: var(--icon-xl); }
+.cifra { color: var(--muted-foreground); font-variant-numeric: tabular-nums; }
+.cifra strong { font: 700 1.5rem var(--font-display); color: var(--foreground); }
+.dominio { font: 400 0.8125rem/1.5 var(--font-mono); background: var(--card); border-radius: var(--radius-sm); padding: var(--space-2); max-height: 5.5em; overflow: auto; }
+.nota-ajuste { font-size: 0.8125rem; color: var(--muted-foreground); }
+
+.medidor { margin-top: var(--space-2); }
+.barra { display: flex; gap: 0; height: 18px; border-radius: var(--radius-sm); background: var(--card); border: 1px solid var(--border-control); overflow: hidden; }
+.tramo { width: calc(var(--puntos) * 1%); background: var(--nivel); box-shadow: inset -2px 0 0 var(--card); transform-origin: left; transition: opacity var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out); }
+.tramo.ajuste { background: transparent; border: 2px dashed var(--nivel); box-shadow: none; }
+.barra:has(.resaltado) .tramo:not(.resaltado) { opacity: 0.35; }
+.escala { position: relative; height: 1.4em; font: 400 0.6875rem var(--font-mono); color: var(--muted-foreground); }
+.escala span { position: absolute; top: 2px; white-space: nowrap; left: calc(var(--en) * 1%); transform: translateX(calc(var(--en) * -1%)); }
+
+.consejo { background: var(--card); border: 1px solid var(--border); }
+
+.senales { list-style: none; padding: 0; display: flex; flex-direction: column; gap: var(--space-2); }
+.senal { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius-md); }
+.senal summary {
+  display: flex; align-items: center; gap: var(--space-3); min-height: 48px; padding: var(--space-2) var(--space-3);
+  cursor: pointer; list-style: none; border-radius: var(--radius-md);
+  transition: background-color var(--dur-fast) var(--ease-out);
+}
+.senal summary::-webkit-details-marker { display: none; }
+.senal summary:hover { background: var(--muted); }
+.senal summary:active .senal-titulo { transform: translateY(1px); }
+.puntos { font: 400 0.8125rem var(--font-mono); font-variant-numeric: tabular-nums; min-width: 3.2ch; }
+.senal-titulo { flex: 1; font-weight: 600; line-height: 1.35; }
+.despliegue { transition: transform var(--dur-base) var(--ease-out); }
+.senal[open] .despliegue { transform: rotate(180deg); }
+.detalle { display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-3); border-top: 1px solid var(--border); }
+.evidencia { display: grid; gap: var(--space-1); background: var(--muted); border-radius: var(--radius-sm); padding: var(--space-3); }
+.evidencia dt { font-size: 0.75rem; font-weight: 600; }
+.evidencia dd { font: 400 0.8125rem/1.5 var(--font-mono); margin-bottom: var(--space-1); }
+.evidencia ul { list-style: none; padding: 0; display: grid; gap: var(--space-1); }
+.evidencia .evidencia { padding: var(--space-2); border: 1px solid var(--border); }
+.meta, .nota-topes { font-size: 0.8125rem; color: var(--muted-foreground); }
+.nota-topes { margin-bottom: var(--space-2); }
+.tecnica { display: inline-flex; align-items: center; gap: var(--space-1); min-height: 24px; margin-right: var(--space-2); color: var(--primary); font-family: var(--font-mono); }
+.tecnica .icono { width: var(--icon-sm); height: var(--icon-sm); transition: transform var(--dur-fast) var(--ease-out); }
+.tecnica:hover .icono, .tecnica:focus-visible .icono { transform: translate(2px, -2px); }
+
+.mensaje { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-3); background: var(--card); border: 1px solid var(--border); }
+.icono-mensaje { width: var(--icon-xl); height: var(--icon-xl); color: var(--primary); }
+
+.boton {
+  position: relative; display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2);
+  min-height: 44px; padding: var(--space-2) var(--space-4); border-radius: var(--radius-md);
+  font: 600 0.9375rem var(--font-body); cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease-out), transform var(--dur-instant) var(--ease-out);
+}
+.boton.primario { background: var(--primary); color: var(--primary-foreground); border: 1px solid var(--primary); }
+.boton.primario:hover { background: color-mix(in oklab, var(--primary) 86%, var(--foreground)); }
+.boton.secundario { background: var(--card); color: var(--foreground); border: 1px solid var(--border-control); }
+.boton.secundario:hover { background: var(--muted); }
+.boton:active { transform: scale(0.97); }
+.boton .icono { transition: transform var(--dur-slow) var(--ease-out); }
+.boton:hover .icono, .boton:focus-visible .icono { transform: rotate(180deg); }
+.acciones { display: flex; }
+.acciones .boton { flex: 1; }
+
+.esqueleto { display: grid; gap: var(--space-2); }
+.esqueleto span { height: 48px; border-radius: var(--radius-md); background: var(--muted); }
+
+@media (prefers-reduced-motion: no-preference) {
+  main > * { animation: entrar var(--dur-slow) var(--ease-out) both; }
+  main > :nth-child(2) { animation-delay: 80ms; }
+  main > :nth-child(3) { animation-delay: 140ms; }
+  .tramo { animation: llenar var(--dur-page) var(--ease-out) both; animation-delay: calc(160ms + var(--orden) * 70ms); }
+  .senales li > .senal { animation: entrar var(--dur-slow) var(--ease-out) both; animation-delay: calc(200ms + var(--orden) * 45ms); }
+  .icono-nivel { animation: reaccionar var(--dur-page) var(--ease-out) both 200ms; }
+  /* Único bucle: solo mientras se analiza. */
+  main[aria-busy="true"] .esqueleto span { animation: latir 1.200s var(--ease-in-out) infinite alternate; }
+  main[aria-busy="true"] .esqueleto span:nth-child(2) { animation-delay: 150ms; }
+  main[aria-busy="true"] .esqueleto span:nth-child(3) { animation-delay: 300ms; }
+  .senal[open] .detalle { animation: entrar var(--dur-base) var(--ease-out) both; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-property: opacity, background-color !important; }
+}
+
+@keyframes entrar { from { opacity: 0; transform: translateY(8px); } }
+@keyframes llenar { from { transform: scaleX(0); } }
+@keyframes reaccionar { 0% { transform: scale(0.6); } 60% { transform: scale(1.12); } }
+@keyframes latir { to { opacity: 0.45; } }

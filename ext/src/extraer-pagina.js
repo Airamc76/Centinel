@@ -90,6 +90,7 @@ export function extraerPagina() {
 
   return {
     url: location.href,
+    tipo: leer(Document, 'contentType', document),
     titulo: titulo ? recortar(leer(Node, 'textContent', titulo)) : '',
     encabezados: todos('h1, h2', 20).map((h) => recortar(textoDe(h), 200)),
     texto: cuerpo ? recortar(textoDe(cuerpo), MAX.texto) : '',
@@ -119,4 +120,24 @@ export function extraerPagina() {
       .map((n) => ({ evento: n.slice(2), codigo: recortar(atributo(el, n), 200) }))),
     refrescos: todos('meta[http-equiv="refresh" i]', 5).map((m) => recortar(atributo(m, 'content'), 600)),
   };
+}
+
+/**
+ * Texto visible de los enlaces que apuntan a `href`. También se inyecta, así que se basta a sí misma.
+ * Prefiere el que parece una dirección, que es el que puede estar engañando.
+ */
+export function textoDelEnlace(href) {
+  const base = Object.getOwnPropertyDescriptor(Node.prototype, 'baseURI').get.call(document);
+  const textos = [];
+  for (const a of Document.prototype.querySelectorAll.call(document, 'a[href], area[href]')) {
+    try {
+      if (new URL(Element.prototype.getAttribute.call(a, 'href'), base).href !== href) continue;
+    } catch {
+      continue;
+    }
+    const texto = String(a instanceof HTMLElement ? a.innerText : '').trim().slice(0, 200);
+    if (texto) textos.push(texto);
+    if (textos.length >= 20) break;
+  }
+  return textos.find((t) => /^S+.S+$/.test(t)) ?? textos[0] ?? '';
 }

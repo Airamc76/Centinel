@@ -1,0 +1,230 @@
+// Prueba la extensión instalada en un Chromium real: clic en el ícono, permisos, panel lateral,
+// insignia, menú del clic derecho y navegación. La red está simulada: nada sale a internet.
+import { after, before, test } from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { chromium } from 'playwright';
+
+const EXTENSION = fileURLToPath(new URL('../ext', import.meta.url));
+const SITIO = 'https://paypa1-seguro.xyz/ingreso';
+const PAGINAS = {
+  [SITIO]: `<title>PayPal - Iniciar sesión</title><img name="title" alt=""><img name="querySelectorAll" alt="">
+    <h1>Confirma tu cuenta</h1><p>Tu cuenta será suspendida.</p>
+    <form action="https://colector-datos.top/p.php"><input name="action"><input type="password" aria-label="Contraseña"><button>Entrar</button></form>
+    <a id="trampa" href="https://paypa1-seguro.xyz/otro">www.paypal.com</a>
+    <script>document.title = document.title;</script>`,
+  'https://otro-origen.example/': '<title>Otra página</title><p>Nada especial.</p>',
+};
+
+let contexto;
+let fondo;
+let cdp;
+let idExtension;
+let perfil;
+const errores = [];
+
+before(async () => {
+  perfil = mkdtempSync(join(tmpdir(), 'centinel-'));
+  contexto = await chromium.launchPersistentContext(perfil, {
+    channel: 'chromium',
+    args: [`--disable-extensions-except=${EXTENSION}`, `--load-extension=${EXTENSION}`, '--enable-unsafe-extension-debugging'],
+  });
+  await contexto.route('http*://**/*', (ruta) => {
+    const html = PAGINAS[ruta.request().url()];
+    return html ? ruta.fulfill({ contentType: 'text/html; charset=utf-8', body: html }) : ruta.abort();
+  });
+  fondo = contexto.serviceWorkers()[0] ?? await contexto.waitForEvent('serviceworker', { timeout: 15000 });
+  fondo.on('console', (m) => m.type() === 'error' && errores.push(m.text()));
+  idExtension = new URL(fondo.url()).host;
+  cdp = await contexto.browser().newBrowserCDPSession();
+});
+
+after(async () => {
+  await contexto?.close();
+  rmSync(perfil, { recursive: true, force: true });
+});
+
+async function abrir(url) {
+  const pagina = await contexto.newPage();
+  await pagina.goto(url);
+  await pagina.bringToFront();
+  const id = await fondo.evaluate(async () => (await chrome.tabs.query({ active: true, lastFocusedWindow: true }))[0].id);
+  return { pagina, id };
+}
+
+const estadoDe = (id) => fondo.evaluate(async (k) => (await chrome.storage.session.get(k))[k] ?? null, `pestana:${id}`);
+const insigniaDe = (id) => fondo.evaluate((tabId) => chrome.action.getBadgeText({ tabId }), id);
+
+async function esperar(leer, condicion, que) {
+  const limite = Date.now() + 8000;
+  let valor;
+  do {
+    valor = await leer();
+    if (condicion(valor)) return valor;
+    await new Promise((r) => setTimeout(r, 100));
+  } while (Date.now() < limite);
+  assert.fail(`${que}: ${JSON.stringify(valor)?.slice(0, 300)}`);
+}
+const esperarEstado = (id, nombre) => esperar(() => estadoDe(id), (e) => e?.estado === nombre, `esperaba ${nombre}`);
+
+const objetivos = async () => (await cdp.send('Target.getTargets', { filter: [{}] })).targetInfos;
+
+/** Clic real en el ícono: es lo que concede activeTab. */
+async function pulsarIcono(url) {
+  const destino = (await objetivos()).find((t) => t.type === 'tab' && t.url === url);
+  await cdp.send('Extensions.triggerAction', { id: idExtension, targetId: destino.targetId });
+}
+
+/** Ejecuta código dentro del panel lateral de verdad, que Playwright no expone como página. */
+async function enElPanel(expresion) {
+  const panel = await esperar(
+    async () => (await objetivos()).find((t) => t.url === `chrome-extension://${idExtension}/panel.html`),
+    Boolean, 'el panel lateral no se abrió');
+  const { sessionId } = await cdp.send('Target.attachToTarget', { targetId: panel.targetId, flatten: false });
+  const respuesta = new Promise((resolver) => {
+    const recibir = (e) => {
+      const mensaje = JSON.parse(e.message);
+      if (e.sessionId !== sessionId || mensaje.id !== 1) return;
+      cdp.off('Target.receivedMessageFromTarget', recibir);
+      resolver(mensaje.result.result.value);
+    };
+    cdp.on('Target.receivedMessageFromTarget', recibir);
+  });
+  await cdp.send('Target.sendMessageToTarget', {
+    sessionId, message: JSON.stringify({ id: 1, method: 'Runtime.evaluate', params: { expression: expresion, returnByValue: true } }),
+  });
+  const valor = await respuesta;
+  await cdp.send('Target.detachFromTarget', { sessionId });
+  return valor;
+}
+
+async function abrirPanelComoPagina(id) {
+  const panel = await contexto.newPage();
+  const fallos = [];
+  panel.on('pageerror', (e) => fallos.push(e.message));
+  panel.on('console', (m) => m.type() === 'error' && fallos.push(m.text()));
+  await panel.setViewportSize({ width: 360, height: 800 });
+  await panel.goto(`chrome-extension://${idExtension}/panel.html?pestana=${id}`);
+  return { panel, fallos };
+}
+
+test('la extensión carga y crea el menú del clic derecho', async () => {
+  assert.match(fondo.url(), /src\/fondo\.js$/);
+  await esperar(() => fondo.evaluate(() => chrome.contextMenus.update('analizar-enlace', {}).then(() => true, () => false)),
+    Boolean, 'no existe el menú');
+});
+
+test('sin clic en el ícono no puede leer la página', async () => {
+  const { pagina, id } = await abrir(SITIO);
+  const { panel } = await abrirPanelComoPagina(id);
+  await panel.getByRole('button', { name: 'Analizar esta pestaña' }).click();
+  await esperarEstado(id, 'sin-permiso');
+  await panel.getByRole('heading', { name: 'Falta tu permiso para esta pestaña' }).waitFor();
+  await panel.close();
+  await pagina.close();
+});
+
+test('un clic en el ícono analiza, marca la insignia y abre el panel lateral', async () => {
+  const { pagina, id } = await abrir(SITIO);
+  await pulsarIcono(SITIO);
+  const { resultado } = await esperarEstado(id, 'listo');
+  assert.equal(resultado.nivel.id, 'critico', JSON.stringify(resultado.senales.map((s) => s.id)));
+  const ids = resultado.senales.map((s) => s.id);
+  for (const esperado of ['formulario-credenciales-externo', 'marca-suplantada', 'typosquatting', 'texto-vs-destino']) {
+    assert.ok(ids.includes(esperado), `falta ${esperado} en ${ids}`);
+  }
+  await esperar(() => insigniaDe(id), (t) => t === 'CRIT', 'insignia');
+  await esperar(() => enElPanel('document.querySelector("h2")?.textContent'), (t) => t === 'Riesgo crítico', 'panel lateral');
+  assert.equal(await enElPanel('document.fonts.check("600 16px \\"IBM Plex Sans\\"")'), true);
+
+  // Contenido, teclado y repetición, sobre la misma interfaz a 360 px.
+  const { panel, fallos } = await abrirPanelComoPagina(id);
+  await panel.getByRole('heading', { name: 'Riesgo crítico' }).waitFor();
+  assert.equal(await panel.locator('.senales > li').count(), resultado.senales.length);
+  const primera = panel.locator('.senal').first();
+  await primera.locator('summary').focus();
+  await panel.keyboard.press('Enter');
+  assert.equal(await primera.getAttribute('open'), '');
+  assert.match(await primera.locator('.tecnica').first().getAttribute('href'), /^https:\/\/attack\.mitre\.org\/techniques\/T\d{4}\//);
+  // textContent incluye el detalle de las señales cerradas.
+  assert.doesNotMatch(await panel.locator('main').textContent(), /\[object |undefined|\bnull\b/);
+  assert.equal(await panel.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
+  assert.deepEqual(fallos, []);
+  await panel.close();
+
+  // El permiso sigue vigente en esa pestaña: se puede repetir desde el panel.
+  const anterior = await estadoDe(id);
+  const { panel: otro } = await abrirPanelComoPagina(id);
+  await otro.getByRole('button', { name: 'Analizar de nuevo' }).click();
+  await esperarEstado(id, 'listo');
+  assert.equal((await estadoDe(id)).resultado.puntaje, anterior.resultado.puntaje);
+  await otro.close();
+  await pagina.close();
+});
+
+test('un marco que carga después no borra el resultado; navegar a otro sitio sí', async () => {
+  const { pagina, id } = await abrir(SITIO);
+  await pulsarIcono(SITIO);
+  await esperarEstado(id, 'listo');
+  await pagina.evaluate(() => {
+    const marco = document.createElement('iframe');
+    marco.src = 'https://otro-origen.example/';
+    document.body.append(marco);
+  });
+  await pagina.waitForTimeout(800);
+  assert.equal((await estadoDe(id))?.estado, 'listo');
+
+  await pagina.goto('https://otro-origen.example/');
+  await esperar(() => estadoDe(id), (e) => e === null, 'el resultado viejo sigue');
+  await esperar(() => insigniaDe(id), (t) => t === '', 'la insignia vieja sigue');
+  await pagina.close();
+});
+
+test('analizar un enlace con el clic derecho no lo abre', async () => {
+  const { pagina, id } = await abrir(SITIO);
+  await pulsarIcono(SITIO);
+  await esperarEstado(id, 'listo');
+  const pedidos = [];
+  contexto.on('request', (r) => pedidos.push(r.url()));
+  // El menú nativo no se puede pulsar desde una prueba: se dispara su evento.
+  await fondo.evaluate(async (tabId) => {
+    const pestana = await chrome.tabs.get(tabId);
+    chrome.contextMenus.onClicked.dispatch(
+      { menuItemId: 'analizar-enlace', linkUrl: 'https://paypa1-seguro.xyz/otro', frameId: 0 }, pestana);
+  }, id);
+  const estado = await esperar(() => estadoDe(id), (e) => e?.tipo === 'enlace' && e.estado === 'listo', 'enlace');
+  assert.ok(estado.resultado.senales.some((s) => s.id === 'texto-vs-destino'), 'no leyó el texto del enlace');
+  assert.deepEqual(pedidos.filter((u) => u.includes('/otro')), []);
+  const { panel } = await abrirPanelComoPagina(id);
+  await panel.getByText('Enlace analizado sin abrirlo').waitFor();
+  await panel.close();
+  await pagina.close();
+});
+
+test('las páginas internas del navegador se informan como no analizables', async () => {
+  const { pagina, id } = await abrir('chrome://version/');
+  await pulsarIcono('chrome://version/');
+  await esperarEstado(id, 'no-analizable');
+  await pagina.close();
+});
+
+test('al cerrar una pestaña se borra su resultado', async () => {
+  const { pagina, id } = await abrir(SITIO);
+  await pulsarIcono(SITIO);
+  await esperarEstado(id, 'listo');
+  await pagina.close();
+  await esperar(() => estadoDe(id), (e) => e === null, 'quedó guardado');
+});
+
+test('el proceso de fondo no registró errores', () => {
+  assert.deepEqual(errores, []);
+});
+
+test('el código de la extensión no hace pedidos a la red', () => {
+  for (const archivo of ['fondo.js', 'analizar.js', 'panel.js', 'vista.js']) {
+    assert.doesNotMatch(readFileSync(join(EXTENSION, 'src', archivo), 'utf8'), /\b(fetch|XMLHttpRequest|WebSocket|sendBeacon)\b/, archivo);
+  }
+});

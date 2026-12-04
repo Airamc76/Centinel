@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Centinel</title>
+  <link rel="icon" href="icons/32.png">
+  <link rel="stylesheet" href="estilos/panel.css">
+</head>
+<body>
+  <header class="marca">
+    <svg class="logo" viewBox="0 0 32 32" aria-hidden="true">
+      <path d="M16 3 27 7v8c0 7-4.6 12-11 14C9.600 27 5 22 5 15V7z"></path>
+      <path class="pupila" d="M11 15.500h10"></path>
+    </svg>
+    <h1>Centinel</h1>
+  </header>
+  <main id="vista" aria-busy="false"></main>
+  <p id="anuncio" class="solo-lectores" role="status"></p>
+  <footer>
+    <p>El análisis ocurre en tu navegador. No se envía nada.</p>
+  </footer>
+  <script type="module" src="src/panel.js"></script>
+</body>
+</html>

@@ -61,6 +61,7 @@ test('páginas no analizables', () => {
     assert.deepEqual(analizarPagina({ url }, datos), { analizable: false }, url);
   }
   assert.deepEqual(analizarPagina(undefined, datos), { analizable: false });
+  assert.deepEqual(analizarPagina({ url: 'https://sitio.com/a.pdf', tipo: 'application/pdf' }, datos), { analizable: false });
 });
 
 test('analiza un enlace sin abrirlo', () => {

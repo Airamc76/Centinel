@@ -20,6 +20,7 @@ export function validarPagina(crudo) {
   if (typeof p.url !== 'string') return null;
   return {
     url: p.url.slice(0, 8192),
+    tipo: texto(p.tipo, 100),
     titulo: texto(p.titulo),
     encabezados: lista(p.encabezados, 20, (v) => texto(v, 200)),
     texto: texto(p.texto, 30000),

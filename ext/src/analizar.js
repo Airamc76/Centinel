@@ -17,7 +17,8 @@ function esDeConfianza(u, datos, propios) {
 export function analizarPagina(crudo, datos, { dominiosConfianza = [] } = {}) {
   const pagina = validarPagina(crudo);
   const u = pagina && descomponerURL(pagina.url, datos.listaSufijos);
-  if (!u) return { analizable: false };
+  // El visor de PDF no tiene un DOM que analizar.
+  if (!u || pagina.tipo === 'application/pdf') return { analizable: false };
 
   const contenido = detectarPagina(pagina, datos);
   return {

@@ -24,6 +24,17 @@ Archivo de publicsuffix.org, versión 2026-12-03, licencia MPL 2.0. Incluye la s
 - La marca en la ruta solo cuenta si aparece su dominio completo.
 - Las IP de red local no puntúan.
 
+## 2026-12-04 · Cómo se obtiene el permiso
+El panel se abre desde `action.onClicked` y no con `openPanelOnActionClick`, porque solo así el clic concede `activeTab`. Se descartó pedir acceso a todos los sitios: sería más cómodo, pero la extensión podría leer cualquier página en todo momento.
+
+## 2026-12-04 · Vigencia de un resultado
+Se guarda por pestaña junto con el identificador del documento. Cuando la pestaña vuelve a cargar, se comprueba que el documento sea el mismo: así un marco publicitario no borra el resultado, y otra página nunca hereda un veredicto ajeno.
+
+## 2026-12-04 · El panel como superficie segura
+- Todo lo que viene de una página entra como texto. No se usa `innerHTML`.
+- Los caracteres invisibles o que invierten la lectura se muestran con su código.
+- Las fuentes y los íconos viajan dentro de la extensión.
+
 ## 2026-12-04 · Puntaje
 - Una señal es débil hasta 10 puntos. Las débiles de una categoría suman como máximo 20, y cada categoría como máximo 70.
 - Imitar una marca (`marca-suplantada`, `typosquatting` u `homografo-idn`) y pedir contraseña lleva como mínimo a 55 ("Alto"). El ajuste se muestra aparte para que los puntos cuadren.

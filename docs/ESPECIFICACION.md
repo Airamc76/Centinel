@@ -133,6 +133,9 @@ ext/
   src/detectores/        pagina.js, url.js, correo.js, senal.js (funciones puras)
   src/validar-pagina.js  valida y recorta lo que llega de la página
   src/analizar.js        junta detectores y puntaje
+  src/cargar-datos.js    lee las listas una sola vez
+  src/vista.js           dibuja el panel (sin APIs de la extensión)
+  src/estado.js, iconos.js
   src/dominio.js         Public Suffix List, normalización, punycode, distancia de edición
   src/consultas.js       clientes de RDAP y crt.sh (con caché)
   src/puntaje.js, pesos.js
@@ -158,7 +161,7 @@ ext/
 - **Chrome Web Store:** publicación pública cuando la v0.1 esté estable. Política de privacidad en `docs/PRIVACIDAD.md`. Para la tienda **no** se usa el campo `"key"` del manifest.
 
 ## 10. Criterios de terminado de la v0.1
-- [ ] Carga sin errores en Chrome; permisos justificados en docs/PERMISOS.md.
+- [x] Carga sin errores en Chrome; permisos justificados en docs/PERMISOS.md.
 - [x] Al menos 12 detectores de página y URL con pruebas unitarias que pasan.
 - [x] Fixtures: 10 páginas de phishing simuladas (marcas ficticias) y 10 legítimas; ninguna legítima por encima de "Bajo".
 - [ ] Panel accesible (teclado, lector de pantalla, contraste AA) y `design-verify.js` sin fallas.

@@ -6,7 +6,8 @@
   "license": "MIT",
   "scripts": {
     "test": "node --test \"pruebas/**/*.test.js\"",
-    "test:navegador": "node --test pruebas/e2e.js",
+    "test:navegador": "node --test pruebas/e2e.js pruebas/extension.js",
+    "vista": "node pruebas/vista-previa.js",
     "medir": "node pruebas/medir.js"
   },
   "devDependencies": {

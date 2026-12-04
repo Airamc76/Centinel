@@ -2,7 +2,18 @@
 
 > Extensión de Chrome contra el phishing que explica por qué algo es peligroso, señal por señal y con su técnica de MITRE ATT&CK.
 
-**Estado:** en desarrollo (v0.1). El motor de análisis funciona y está probado. **Todavía no se puede instalar en Chrome:** faltan el manifest y el panel lateral.
+**Estado:** en desarrollo (v0.1). Ya se puede instalar desde el código y analiza páginas y enlaces. Todavía no está en la Chrome Web Store.
+
+## Instalación
+Requiere Chrome 116 o superior.
+
+1. Descarga o clona este repositorio.
+2. Abre `chrome://extensions` y activa el **Modo de desarrollador**.
+3. Pulsa **Cargar descomprimida** y elige la carpeta `ext/`.
+
+## Uso
+- **Una página:** haz clic en el ícono de Centinel. Se abre el panel lateral con el veredicto y el ícono muestra el nivel.
+- **Un enlace:** clic derecho sobre él y **Analizar enlace con Centinel**. No se abre.
 
 ## Qué funciona hoy
 
@@ -11,7 +22,8 @@
 | Análisis de direcciones y dominios | Listo |
 | Análisis del contenido de una página | Listo |
 | Puntaje, nivel y confianza | Listo |
-| Panel lateral y menú contextual | Pendiente |
+| Panel lateral, insignia y menú contextual | Listo |
+| Opciones: dominios de confianza y análisis automático | Pendiente |
 | Consultas de antigüedad del dominio y certificados | Pendiente |
 | Correos de Gmail | Pendiente (v0.2) |
 | Informe tipo SOC con IOC | Pendiente (v0.3) |
@@ -19,7 +31,7 @@
 ## Cómo funciona
 
 ```
-pestaña activa → extraer-pagina.js → validación → detectores de URL y de página → puntaje → veredicto
+clic en el ícono → extraer-pagina.js → validación → detectores de URL y de página → puntaje → panel lateral
 ```
 
 Todo corre en el navegador. Lo que llega desde la página se trata como no confiable: se lee sin ejecutar su código y se valida campo por campo.
@@ -78,9 +90,11 @@ Medición del 4 de diciembre de 2026 con 5.000 URL de phishing y 5.000 dominios 
 - No ve formularios que envían los datos solo por JavaScript ni contenido dentro de marcos de otros dominios.
 - Las marcas protegidas son una lista corta, con foco en Argentina y servicios globales. Una marca que no está no se reconoce.
 - El texto dentro de imágenes no se analiza.
+- Después de pasar a otro sitio hay que volver a hacer clic en el ícono: es la consecuencia de no pedir acceso permanente a las páginas.
+- El panel todavía no se probó con un lector de pantalla.
 
-## Sin claves de API
-Ninguna función pide cuenta, clave ni servicio de pago.
+## Privacidad y permisos
+No envía nada: el análisis ocurre en tu navegador, y solo lee una pestaña cuando se lo pides. Cada permiso está justificado en [docs/PERMISOS.md](docs/PERMISOS.md). Ninguna función pide cuenta, clave ni servicio de pago.
 
 ## Pruebas
 Con Node.js 22 o superior:
@@ -89,7 +103,8 @@ Con Node.js 22 o superior:
 npm test                          # unitarias, sin instalar nada
 npm install
 npx playwright install chromium
-npm run test:navegador            # en Chromium, con la red simulada
+npm run test:navegador            # análisis y extensión instalada en Chromium, con la red simulada
+npm run vista                     # panel en cualquier estado: http://localhost:4173/?estado=critico
 ```
 
 Para repetir la medición, descarga las listas en `datos/feeds-descargados/` (`phishing.txt` y `legitimas.csv`) y ejecuta `npm run medir -- 2 5000`. Solo lee texto: no visita ninguna dirección.
@@ -97,5 +112,7 @@ Para repetir la medición, descarga las listas en `datos/feeds-descargados/` (`p
 ## Documentación
 - [Especificación](docs/ESPECIFICACION.md)
 - [Decisiones](docs/DECISIONES.md)
+- [Permisos y privacidad](docs/PERMISOS.md)
+- [Recursos de terceros](ATRIBUCIONES.md)
 
 Autor: Airam Crespo · Licencia: MIT
