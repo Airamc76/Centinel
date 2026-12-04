@@ -13,6 +13,8 @@ export const PESOS = Object.freeze({
   'acortador': 5,
   'redirecciones-encadenadas': 10,
   'texto-vs-destino': 25,
+  // Reputación (solo si la persona activa la lista). Por sí sola alcanza "Alto".
+  'en-lista-de-phishing': 55,
   // Contenido de la página
   'formulario-credenciales-externo': 35,
   'formulario-credenciales-http': 25,

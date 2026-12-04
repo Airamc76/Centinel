@@ -10,6 +10,7 @@ const LISTAS = {
   urgencia: 'urgencia.json',
   proveedoresIdentidad: 'proveedores-identidad.json',
   marcosConocidos: 'marcos-conocidos.json',
+  excepcionesLista: 'excepciones-lista.json',
 };
 
 async function leer(nombre) {

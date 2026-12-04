@@ -241,12 +241,51 @@ test('el panel dibuja un resultado guardado por una versión anterior', async ()
   await pagina.close();
 });
 
+test('activar la lista la descarga, y el análisis avisa si el dominio figura', async () => {
+  const url = 'https://reportada-de-prueba.com/';
+  PAGINAS[url] = '<title>Portada</title><p>Texto sin nada raro.</p>';
+  const relleno = Array.from({ length: 12000 }, (_, i) => `relleno-${i}.invalid`).join('\n');
+  let descargas = 0;
+  await contexto.route('https://raw.githubusercontent.com/**', (ruta) => {
+    descargas++;
+    return ruta.fulfill({ contentType: 'text/plain', headers: { 'access-control-allow-origin': '*' }, body: `${relleno}\nreportada-de-prueba.com\n` });
+  });
+  const panel = await contexto.newPage();
+  await panel.goto(`chrome-extension://${idExtension}/panel.html`);
+  const interruptor = panel.getByRole('switch', { name: 'Comparar con una lista pública de phishing' });
+  assert.equal(await interruptor.isChecked(), false);
+  await interruptor.check();
+  await panel.getByText(/^Activada: 12\D?001 dominios/).waitFor();
+  assert.equal(descargas, 1);
+
+  const { pagina, id } = await abrir(url);
+  await pulsarIcono(url);
+  const { resultado } = await esperarEstado(id, 'listo');
+  assert.deepEqual(resultado.senales.map((s) => s.id), ['en-lista-de-phishing']);
+  assert.equal(resultado.nivel.id, 'alto');
+  const { panel: detalle, fallos } = await abrirPanelComoPagina(id);
+  await detalle.getByText('Investigar en otras fuentes').click();
+  assert.equal(await detalle.getByRole('link', { name: /VirusTotal/ }).getAttribute('href'), 'https://www.virustotal.com/gui/domain/reportada-de-prueba.com');
+  assert.deepEqual(fallos, []);
+  await detalle.close();
+
+  await panel.bringToFront();
+  await interruptor.uncheck();
+  await panel.getByText(/^Desactivada/).waitFor();
+  await pagina.bringToFront();
+  await pulsarIcono(url);
+  await esperar(() => estadoDe(id), (e) => e?.estado === 'listo' && e.resultado.puntaje === 0, 'siguió usando la lista');
+  assert.equal(descargas, 1);
+  await panel.close();
+  await pagina.close();
+});
+
 test('el proceso de fondo no registró errores', () => {
   assert.deepEqual(errores, []);
 });
 
 test('el código de la extensión no hace pedidos a la red', () => {
-  for (const archivo of ['fondo.js', 'automatico.js', 'analizar.js', 'panel.js', 'vista.js']) {
+  for (const archivo of ['fondo.js', 'automatico.js', 'analizar.js', 'panel.js', 'vista.js', 'investigar.js']) {
     assert.doesNotMatch(readFileSync(join(EXTENSION, 'src', archivo), 'utf8'), /\b(fetch|XMLHttpRequest|WebSocket|sendBeacon)\b/, archivo);
   }
 });

@@ -136,6 +136,9 @@ ext/
   src/cargar-datos.js    lee las listas una sola vez
   src/vista.js           dibuja el panel (sin APIs de la extensión)
   src/automatico.js      permiso opcional del análisis automático
+  src/lista-amenazas.js  lista pública de phishing: descarga y consulta local
+  src/investigar.js      enlaces de consulta manual a otras fuentes
+  src/detectores/lista.js
   src/estado.js, iconos.js
   src/dominio.js         Public Suffix List, normalización, punycode, distancia de edición
   src/consultas.js       clientes de RDAP y crt.sh (con caché)

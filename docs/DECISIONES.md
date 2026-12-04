@@ -35,6 +35,13 @@ Se guarda por pestaña junto con el identificador del documento. Cuando la pesta
 - Los caracteres invisibles o que invierten la lectura se muestran con su código.
 - Las fuentes y los íconos viajan dentro de la extensión.
 
+## 2026-12-04 · Fuentes de inteligencia de amenazas
+- Solo entra al motor lo que funciona sin clave y cuya licencia lo permite: Phishing.Database. El detalle está en `docs/FUENTES.md`.
+- Se descarga la lista y se compara en el equipo; se descartó consultar cada dirección a un servicio.
+- La señal pesa 55 ("Alto" por sí sola) con evidencia moderada, porque las listas tienen errores.
+- La lista marcaba bancos y plataformas legítimas: se excluyen las marcas protegidas y una lista de plataformas compartidas.
+- PhishTank sirvió para sumar marcas atacadas y alojamientos gratuitos, y para completar dominios oficiales que faltaban (por ejemplo, `amazon.it`). Medido en una muestra no usada: detección de 7,9 % a 8,2 % y falsos positivos de 8 a 7 sobre 5.000.
+
 ## 2026-12-04 · Advertencia automática opcional
 - Para advertir sin clic hace falta leer cualquier página. Se pide como permiso opcional, apagado por defecto, y se devuelve al desactivarlo.
 - Para gastar poco: solo la pestaña visible, 800 ms después de cargar, sin repetir si ya hay resultado para esa dirección. Se descartaron un script fijo en cada página y un observador de cambios.

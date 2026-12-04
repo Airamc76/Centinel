@@ -1,6 +1,7 @@
 // Dibuja el panel a partir del estado. No usa APIs de la extensión y todo lo que viene de una página
 // entra como texto, nunca como HTML.
 import { ICONOS } from './iconos.js';
+import { enlacesDeInvestigacion } from './investigar.js';
 
 const SVG = 'http://www.w3.org/2000/svg';
 
@@ -67,6 +68,7 @@ const ETIQUETAS = {
   cantidad: 'Enlaces afectados', ejemplos: 'Ejemplos', saltos: 'Saltos', cadena: 'Recorrido',
   campos: 'Campos pedidos', apareceEn: 'Aparece en', texto: 'Coincidencia', pideContrasena: 'Pide contraseña',
   icono: 'Ícono', frases: 'Frases', fragmento: 'Fragmento', src: 'Origen', archivo: 'Archivo', servicio: 'Servicio',
+  listaDescargada: 'Lista descargada el',
 };
 
 function valorDeEvidencia(valor) {
@@ -146,6 +148,21 @@ function boton(texto, nombreIcono, alPulsar, clase = 'primario') {
   return nodo;
 }
 
+function seccionInvestigar(resultado) {
+  const consulta = enlacesDeInvestigacion(resultado.url);
+  if (!consulta) return null;
+  return el('details', { class: 'senal investigar' },
+    el('summary', {},
+      el('span', { class: 'senal-titulo' }, 'Investigar en otras fuentes'),
+      icono('chevron-down', 'despliegue')),
+    el('div', { class: 'detalle' },
+      el('p', {}, 'Cada enlace se abre en otra pestaña y le entrega a ese servicio solo este nombre:'),
+      el('p', { class: 'dominio' }, aLaVista(consulta.host)),
+      el('ul', { class: 'fuentes' }, consulta.enlaces.map((e) => el('li', {},
+        el('a', { href: e.url, target: '_blank', rel: 'noopener noreferrer', class: 'fuente' },
+          e.nombre, icono('external-link'), el('span', { class: 'solo-lectores' }, ' (se abre en otra pestaña)')))))));
+}
+
 function vistaResultado({ resultado, tipo }, acciones) {
   const nivel = NIVELES[resultado.nivel.id];
   const esEnlace = tipo === 'enlace';
@@ -174,6 +191,7 @@ function vistaResultado({ resultado, tipo }, acciones) {
       resultado.senales.some((s) => s.aporte < s.peso)
         ? el('p', { class: 'nota-topes' }, 'Algunas suman menos de su peso porque el puntaje tiene topes.') : null,
       el('ol', { class: 'senales' }, resultado.senales.map((s, i) => filaDeSenal(s, i, barra.resaltar)))) : null,
+    seccionInvestigar(resultado),
     el('div', { class: 'acciones' },
       boton(esEnlace ? 'Analizar esta página' : 'Analizar de nuevo', 'refresh-cw', acciones.analizar, 'secundario')),
   ];

@@ -5,6 +5,7 @@ import { automaticoActivo, CLAVE_AUTOMATICO, ORIGENES } from './automatico.js';
 import { cargarDatos } from './cargar-datos.js';
 import { claveDe, ICONO_NORMAL, ICONOS_ALERTA, INSIGNIAS } from './estado.js';
 import { extraerPagina, textoDelEnlace } from './extraer-pagina.js';
+import { obtenerLista } from './lista-amenazas.js';
 
 const MENU_ENLACE = 'analizar-enlace';
 // Margen para que las páginas que se arman al cargar terminen, y para no analizar redirecciones.
@@ -57,6 +58,12 @@ async function olvidar(idPestana) {
   await pintarIcono(idPestana, null).catch(() => {});
 }
 
+// Si la lista no se puede leer, el análisis sigue sin ella.
+const listaDisponible = () => obtenerLista().catch((error) => {
+  console.warn('Centinel: no se pudo leer la lista.', error.message);
+  return null;
+});
+
 function motivoDelFallo(error, url) {
   if (/gallery|chrome:\/\/|chrome-extension|error page|cannot be scripted/i.test(error.message)) return 'no-analizable';
   if (/cannot access|permission/i.test(error.message)) return url ? 'no-analizable' : 'sin-permiso';
@@ -72,7 +79,7 @@ async function analizarPestana(idPestana, url) {
       estado = { estado: 'no-analizable' };
     } else {
       const [inyeccion] = await chrome.scripting.executeScript({ target: { tabId: idPestana }, func: extraerPagina });
-      const resultado = analizarPagina(inyeccion.result, await cargarDatos());
+      const resultado = analizarPagina(inyeccion.result, await cargarDatos(), { lista: await listaDisponible() });
       estado = resultado.analizable
         ? { estado: 'listo', resultado, documento: inyeccion.documentId, direccion: inyeccion.result.url }
         : { estado: 'no-analizable' };
@@ -93,7 +100,9 @@ async function analizarVinculo(idPestana, href, idMarco = 0) {
     const [inyeccion] = await chrome.scripting.executeScript({
       target: { tabId: idPestana, frameIds: [idMarco] }, func: textoDelEnlace, args: [href],
     }).catch(() => []);
-    const resultado = analizarEnlace(href, await cargarDatos(), { texto: inyeccion?.result ?? '' });
+    const resultado = analizarEnlace(href, await cargarDatos(), {
+      texto: inyeccion?.result ?? '', lista: await listaDisponible(),
+    });
     estado = resultado.analizable
       ? { estado: 'listo', resultado, documento: idMarco === 0 ? inyeccion?.documentId : undefined }
       : { estado: 'no-analizable' };

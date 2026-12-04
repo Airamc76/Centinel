@@ -10,10 +10,17 @@ test('el panel muestra los caracteres invisibles en lugar de obedecerlos', () =>
 });
 
 test('el panel nunca inserta HTML', () => {
-  for (const archivo of ['vista.js', 'panel.js', 'fondo.js', 'automatico.js']) {
+  for (const archivo of ['vista.js', 'panel.js', 'fondo.js', 'automatico.js', 'lista-amenazas.js', 'investigar.js']) {
     const codigo = readFileSync(new URL(`../../ext/src/${archivo}`, import.meta.url), 'utf8');
     assert.doesNotMatch(codigo, /innerHTML|outerHTML|insertAdjacentHTML|document.write/, archivo);
   }
+});
+
+test('el único pedido a internet es la descarga de la lista, sin datos de la persona', () => {
+  const codigo = readFileSync(new URL('../../ext/src/lista-amenazas.js', import.meta.url), 'utf8');
+  const pedidos = [...codigo.matchAll(/\bfetch\(([^,)]+)/g)].map((m) => m[1]);
+  assert.deepEqual(pedidos, ['URL_LISTA']);
+  assert.match(codigo, /credentials: 'omit', referrerPolicy: 'no-referrer'/);
 });
 
 test('el manifest pide solo los permisos mínimos', () => {

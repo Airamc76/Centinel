@@ -15,6 +15,8 @@ Requiere Chrome 116 o superior.
 - **Una página:** haz clic en el ícono de Centinel. Se abre el panel lateral con el veredicto y el ícono muestra el nivel.
 - **Un enlace:** clic derecho sobre él y **Analizar enlace con Centinel**. No se abre.
 - **Advertencia automática (opcional):** en el panel, activa **Analizar cada página al abrirla** y acepta el permiso de Chrome. Desde "Medio", el ícono cambia a un triángulo, un escudo o un octágono sin que hagas clic.
+- **Lista de phishing (opcional):** activa **Comparar con una lista pública de phishing**. Se descarga la lista de [Phishing.Database](https://github.com/Phishing-Database/Phishing.Database) y se compara en tu equipo.
+- **Investigar:** cada resultado ofrece enlaces a VirusTotal, urlscan.io, URLhaus, ThreatFox, AlienVault OTX y Google Safe Browsing (o AbuseIPDB si es una IP). Solo reciben el nombre del sitio, y solo si pulsas.
 
 ### Probarlo sin riesgo
 `npm run practica` sirve en tu equipo una página de acceso sospechosa y otra sin señales en http://localhost:4200/.
@@ -28,6 +30,7 @@ Requiere Chrome 116 o superior.
 | Puntaje, nivel y solidez de la evidencia | Listo |
 | Panel lateral, insignia y menú contextual | Listo |
 | Advertencia automática en el ícono (opcional) | Listo |
+| Lista pública de phishing (opcional) y enlaces de investigación | Listo |
 | Lista propia de dominios de confianza | Pendiente |
 | Consultas de antigüedad del dominio y certificados | Pendiente |
 | Correos de Gmail | Pendiente (v0.2) |
@@ -36,7 +39,7 @@ Requiere Chrome 116 o superior.
 ## Cómo funciona
 
 ```
-clic en el ícono o página recién abierta → extraer-pagina.js → validación → detectores de URL y de página → puntaje → panel lateral
+clic en el ícono o página recién abierta → extraer-pagina.js → validación → detectores de URL, de página y de lista → puntaje → panel lateral
 ```
 
 Todo corre en el navegador. Lo que llega desde la página se trata como no confiable: se lee sin ejecutar su código y se valida campo por campo.
@@ -63,6 +66,7 @@ Todo corre en el navegador. Lo que llega desde la página se trata como no confi
 | iframe-invisible | Contenido oculto de un tercero | 10 | T1189 |
 | urgencia-presion | Amenazas o prisa | 8 | T1566 |
 | acortador | Enlace acortado | 5 | T1608.005 |
+| en-lista-de-phishing | El dominio figura en la lista pública (opcional) | 55 | T1566.002 |
 | tld-riesgo | Terminación de dominio muy abusada | 5 | — |
 | alojamiento-gratuito | Sitio en un servicio donde cualquiera publica | 5 | T1583.006 |
 | dominio-internacional | Dominio con caracteres internacionales | 5 | — |
@@ -75,18 +79,31 @@ Todo corre en el navegador. Lo que llega desde la página se trata como no confi
 ## Métricas
 
 ### Solo con la dirección, sin abrir la página
-Medición del 4 de diciembre de 2026 con 5.000 URL de phishing y 5.000 dominios legítimos, en una muestra que no se usó para ajustar las reglas.
+Medición del 4 de diciembre de 2026 con 5.000 URL de phishing y 5.000 dominios legítimos, en una muestra que no se usó para elegir reglas.
 
 | Se considera alerta | Precisión | Exhaustividad (recall) | Falsos positivos | VP | FN | FP | VN |
 |---|---|---|---|---|---|---|---|
-| Bajo o más | 98,6 % | 8,5 % | 0,1 % | 426 | 4574 | 6 | 4994 |
-| Medio o más | 98,5 % | 3,9 % | 0,1 % | 197 | 4803 | 3 | 4997 |
+| Bajo o más | 98,3 % | 8,2 % | 0,1 % | 412 | 4588 | 7 | 4993 |
+| Medio o más | 99,0 % | 4,1 % | 0,0 % | 204 | 4796 | 2 | 4998 |
 
 **Cómo leerlo:** cuando la dirección alerta, casi siempre acierta, pero **la mayoría del phishing no se delata por la dirección**. Usa sitios comprometidos, nombres al azar o alojamientos gratuitos. Para eso está el análisis del contenido.
 
 - Phishing: [Phishing.Database](https://github.com/Phishing-Database/Phishing.Database) (MIT), lista de enlaces activos.
 - Legítimos: los 100.000 primeros dominios de [Tranco, lista 94LV2](https://tranco-list.eu/list/94LV2).
-- Limitaciones: de los legítimos solo se prueba la portada, así que los falsos positivos en páginas interiores pueden ser mayores. La precisión supone una mezcla de 50 % y 50 %, que no es la del tráfico real. Las listas pueden tener errores.
+- Limitaciones: de los legítimos solo se prueba la portada, así que los falsos positivos en páginas interiores pueden ser mayores. La precisión supone la mezcla de la muestra, que no es la del tráfico real. Las listas pueden tener errores.
+
+### Cuánto aporta la lista de phishing
+Medida contra 15.749 sitios verificados de PhishTank (uno por dominio) y 20.000 dominios legítimos.
+
+| Se considera alerta | Lista | Precisión | Exhaustividad | Falsos positivos | VP | FN | FP | VN |
+|---|---|---|---|---|---|---|---|---|
+| Bajo o más | Apagada | 97,4 % | 6,3 % | 0,1 % | 988 | 14761 | 26 | 19974 |
+| Bajo o más | Activada | 98,3 % | 12,4 % | 0,2 % | 1956 | 13793 | 34 | 19966 |
+| Medio o más | Apagada | 98,3 % | 3,9 % | 0,1 % | 620 | 15129 | 11 | 19989 |
+| Medio o más | Activada | 98,8 % | 10,1 % | 0,1 % | 1597 | 14152 | 19 | 19981 |
+
+- **Es optimista:** parte de las marcas protegidas se eligió mirando a quién apuntan los casos de PhishTank, y la lista puede compartir fuentes con PhishTank.
+- **Con phishing muy reciente aporta casi nada:** sobre 296 sitios de la lista comunitaria de [OpenPhish](https://openphish.com) la detección pasa de 3,4 % a 3,7 %.
 
 ### Con el contenido de la página
 - **Sitios legítimos reales:** de 34 páginas abiertas (accesos, bancos, noticias, descargas), 31 quedaron "Sin señales" y 3 "Bajo". Ninguna superó "Bajo".
@@ -95,14 +112,15 @@ Medición del 4 de diciembre de 2026 con 5.000 URL de phishing y 5.000 dominios 
 
 ## Limitaciones conocidas
 - No ve formularios que envían los datos solo por JavaScript ni contenido dentro de marcos de otros dominios.
-- Las marcas protegidas son una lista corta, con foco en Argentina y servicios globales. Una marca que no está no se reconoce.
+- Las marcas protegidas son una lista corta. Una marca que no está no se reconoce.
+- La lista pública puede tener errores, y los sitios nuevos todavía no figuran.
 - El texto dentro de imágenes no se analiza.
 - Sin la advertencia automática, después de pasar a otro sitio hay que volver a hacer clic en el ícono.
 - La advertencia automática no bloquea: aparece alrededor de un segundo después de que la página termina de cargar y no revisa los cambios posteriores. Para eso está **Analizar de nuevo**.
 - El panel todavía no se probó con un lector de pantalla.
 
 ## Privacidad y permisos
-No envía nada: el análisis ocurre en tu navegador. Solo lee una pestaña cuando se lo pides, salvo que actives la advertencia automática, que viene apagada. Cada permiso está justificado en [docs/PERMISOS.md](docs/PERMISOS.md). Ninguna función pide cuenta, clave ni servicio de pago.
+Lo que visitas no se envía a nadie: el análisis ocurre en tu navegador. Solo lee una pestaña cuando se lo pides, salvo que actives la advertencia automática, que viene apagada. Cada permiso está justificado en [docs/PERMISOS.md](docs/PERMISOS.md). Ninguna función pide cuenta, clave ni servicio de pago.
 
 ## Consumo
 La advertencia automática solo revisa la pestaña que estás mirando, una vez que terminó de cargar, y no repite el trabajo si ya tiene el resultado. No deja nada ejecutándose dentro de la página. En un equipo de escritorio, leer y analizar una página de prueba de 300 bloques toma unos 13 ms, y una de 8.000 bloques, unos 40 ms.
@@ -124,6 +142,7 @@ Para repetir la medición, descarga las listas en `datos/feeds-descargados/` (`p
 - [Especificación](docs/ESPECIFICACION.md)
 - [Decisiones](docs/DECISIONES.md)
 - [Permisos y privacidad](docs/PERMISOS.md)
+- [Fuentes de inteligencia de amenazas](docs/FUENTES.md)
 - [Recursos de terceros](ATRIBUCIONES.md)
 
 Autor: Airam Crespo · Licencia: MIT

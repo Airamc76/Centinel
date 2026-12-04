@@ -14,4 +14,5 @@ export const datos = {
   urgencia: JSON.parse(leer('urgencia.json')),
   proveedoresIdentidad: JSON.parse(leer('proveedores-identidad.json')),
   marcosConocidos: JSON.parse(leer('marcos-conocidos.json')),
+  excepcionesLista: JSON.parse(leer('excepciones-lista.json')),
 };

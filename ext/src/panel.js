@@ -1,12 +1,16 @@
 // Conecta el panel con la extensión: sigue la pestaña activa de su ventana y muestra su resultado.
 import { activarAutomatico, automaticoActivo, desactivarAutomatico } from './automatico.js';
 import { claveDe } from './estado.js';
+import { activarLista, CLAVE_LISTA, desactivarLista, estadoDeLista } from './lista-amenazas.js';
 import { pintar } from './vista.js';
 
 const vista = document.getElementById('vista');
 const anuncio = document.getElementById('anuncio');
 const interruptor = document.getElementById('automatico');
 const avisoAutomatico = document.getElementById('automatico-estado');
+const interruptorLista = document.getElementById('lista');
+const avisoLista = document.getElementById('lista-estado');
+let descargando = false;
 // Permite fijar la pestaña cuando el panel se abre como página, para las pruebas.
 const fija = Number(new URLSearchParams(location.search).get('pestana')) || null;
 const { id: idVentana } = await chrome.windows.getCurrent();
@@ -52,6 +56,40 @@ interruptor.addEventListener('change', async () => {
   await reflejarAutomatico();
 });
 chrome.storage.local.onChanged.addListener(() => reflejarAutomatico());
+
+const describirLista = ({ cantidad, fecha }) => `Activada: ${cantidad.toLocaleString('es-419')} dominios, descargada el ${
+  new Date(fecha).toLocaleDateString('es-419', { day: 'numeric', month: 'long' })}.`;
+
+async function reflejarLista() {
+  if (descargando) return;
+  const estado = await estadoDeLista();
+  interruptorLista.checked = estado.activa;
+  if (estado.activa) avisoLista.textContent = describirLista(estado);
+}
+
+interruptorLista.addEventListener('change', async () => {
+  descargando = true;
+  interruptorLista.disabled = true;
+  try {
+    if (interruptorLista.checked) {
+      avisoLista.textContent = 'Descargando la lista…';
+      avisoLista.textContent = describirLista(await activarLista());
+    } else {
+      await desactivarLista();
+      avisoLista.textContent = 'Desactivada. La lista se borró de tu equipo.';
+    }
+  } catch {
+    await desactivarLista().catch(() => {});
+    avisoLista.textContent = 'No se pudo descargar la lista. Revisa tu conexión y vuelve a intentarlo.';
+  }
+  descargando = false;
+  interruptorLista.disabled = false;
+  interruptorLista.checked = (await estadoDeLista()).activa;
+});
+chrome.storage.local.onChanged.addListener((cambios) => {
+  if (cambios[CLAVE_LISTA]) reflejarLista();
+});
+await reflejarLista();
 chrome.permissions.onRemoved.addListener(() => reflejarAutomatico());
 await reflejarAutomatico();
 

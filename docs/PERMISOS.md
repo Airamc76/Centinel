@@ -18,10 +18,11 @@ Al instalarse, Centinel pide lo mínimo para analizar **cuando la persona lo pid
 Viene apagado. Al desactivarlo, la extensión devuelve el permiso. También se puede quitar desde `chrome://extensions`, y la función se apaga sola. Chrome describe este permiso como "leer y cambiar tus datos en los sitios web": Centinel lo usa solo para leer.
 
 ## Privacidad
-- El análisis ocurre en el navegador. La extensión no hace pedidos a servidores externos: solo lee sus propias listas.
+- El análisis ocurre en el navegador. Con las opciones apagadas, la extensión no hace ningún pedido a internet.
+- Al activar la lista de phishing, descarga un archivo público desde `raw.githubusercontent.com`, sin cookies ni referencia. No necesita un permiso adicional. Ver [FUENTES.md](FUENTES.md).
 - No guarda las páginas completas. Conserva el veredicto y la evidencia de cada señal (direcciones y fragmentos breves) hasta que la pestaña carga otra página, se cierra o se cierra el navegador.
 - Los enlaces que se analizan no se abren.
-- Los enlaces a MITRE ATT&CK del panel se abren solo si la persona los pulsa.
+- Los enlaces a MITRE ATT&CK y a las fuentes de investigación se abren solo si la persona los pulsa.
 
 ## Cómo se comprueba
 - `pruebas/extension.js` instala la extensión en Chromium y verifica que sin un clic en el ícono no puede leer la página.

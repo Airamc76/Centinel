@@ -127,11 +127,13 @@ footer { color: var(--muted-foreground); font-size: 0.8125rem; border-top: 1px s
 .esqueleto { display: grid; gap: var(--space-2); }
 .esqueleto span { height: 48px; border-radius: var(--radius-md); background: var(--muted); }
 
-/* Análisis automático: la posición de la perilla indica el estado, además del color. */
-.automatico { display: flex; flex-direction: column; gap: var(--space-2); background: var(--card); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: var(--space-3) var(--space-4); }
-.automatico p { font-size: 0.8125rem; color: var(--muted-foreground); }
-#automatico-estado { color: var(--foreground); }
-#automatico-estado:empty { position: absolute; }
+/* Opciones: la posición de la perilla indica el estado, además del color. */
+.opciones { display: flex; flex-direction: column; background: var(--card); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: var(--space-1) var(--space-4); }
+.opcion { display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-2) 0 var(--space-3); }
+.opcion + .opcion { border-top: 1px solid var(--border); }
+.opcion p { font-size: 0.8125rem; color: var(--muted-foreground); }
+.opcion .aviso { color: var(--foreground); }
+.opcion .aviso:empty { position: absolute; }
 .interruptor { display: flex; align-items: center; gap: var(--space-3); min-height: 44px; font-weight: 600; line-height: 1.35; cursor: pointer; }
 .interruptor input {
   appearance: none; position: relative; flex: none; width: 44px; height: 26px; margin: 0; cursor: pointer;
@@ -146,6 +148,20 @@ footer { color: var(--muted-foreground); font-size: 0.8125rem; border-top: 1px s
 .interruptor input:checked::before { transform: translateX(18px); background: var(--primary-foreground); }
 .interruptor:hover input { border-color: var(--foreground); }
 .interruptor:active input::before { scale: 0.85; }
+.interruptor input:disabled { cursor: progress; opacity: 0.6; }
+.interruptor:has(input:disabled) { cursor: progress; }
+
+.fuentes { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.fuente {
+  display: inline-flex; align-items: center; gap: var(--space-2); min-height: 44px; padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border-control); border-radius: var(--radius-md); color: var(--foreground); text-decoration: none;
+  transition: background-color var(--dur-fast) var(--ease-out), transform var(--dur-instant) var(--ease-out);
+}
+.fuente:hover { background: var(--muted); }
+.fuente:active { transform: scale(0.97); }
+.fuente .icono { width: var(--icon-sm); height: var(--icon-sm); transition: transform var(--dur-fast) var(--ease-out); }
+.fuente:hover .icono, .fuente:focus-visible .icono { transform: translate(2px, -2px); }
+.investigar .dominio { background: var(--muted); }
 
 @media (prefers-reduced-motion: no-preference) {
   main > * { animation: entrar var(--dur-slow) var(--ease-out) both; }

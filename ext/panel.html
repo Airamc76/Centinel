@@ -18,16 +18,26 @@
   </header>
   <main id="vista" aria-busy="false"></main>
   <p id="anuncio" class="solo-lectores" role="status"></p>
-  <section class="automatico" aria-labelledby="automatico-titulo">
+  <section class="opciones" aria-label="Opciones">
+    <div class="opcion">
     <label class="interruptor">
       <input type="checkbox" role="switch" id="automatico" aria-describedby="automatico-ayuda">
       <span id="automatico-titulo">Analizar cada página al abrirla</span>
     </label>
     <p id="automatico-ayuda">El ícono te advierte sin que hagas clic. Chrome te pedirá permiso para leer las páginas; el análisis sigue ocurriendo en tu navegador.</p>
-    <p id="automatico-estado" role="status"></p>
+    <p id="automatico-estado" class="aviso" role="status"></p>
+    </div>
+    <div class="opcion">
+    <label class="interruptor">
+      <input type="checkbox" role="switch" id="lista" aria-describedby="lista-ayuda">
+      <span>Comparar con una lista pública de phishing</span>
+    </label>
+    <p id="lista-ayuda">Descarga la lista de Phishing.Database (unos 4 MB) como máximo una vez al día. La comparación se hace en tu equipo.</p>
+    <p id="lista-estado" class="aviso" role="status"></p>
+    </div>
   </section>
   <footer>
-    <p>El análisis ocurre en tu navegador. No se envía nada.</p>
+    <p>El análisis ocurre en tu navegador. Lo que visitas no se envía a nadie.</p>
   </footer>
   <script type="module" src="src/panel.js"></script>
 </body>

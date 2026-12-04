@@ -11,7 +11,7 @@ const EXTENSION = fileURLToPath(new URL('../ext/', import.meta.url));
 const TIPOS = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.woff2': 'font/woff2' };
 
 const clave = { formularios: [{ accion: 'https://colector-datos.top/recibir/credenciales.php', campos: [{ tipo: 'password' }] }] };
-const pagina = (url, extra = {}) => ({ estado: 'listo', tipo: 'pagina', resultado: analizarPagina({ url, ...extra }, datos) });
+const pagina = (url, extra = {}, opciones) => ({ estado: 'listo', tipo: 'pagina', resultado: analizarPagina({ url, ...extra }, datos, opciones) });
 
 export const ESTADOS = {
   inicial: null,
@@ -32,6 +32,7 @@ export const ESTADOS = {
     refrescos: ['0; url=https://archivos.com/factura.exe'],
   }),
   enlace: { estado: 'listo', tipo: 'enlace', resultado: analizarEnlace('https://paypa1-login.xyz/validar', datos, { texto: 'www.paypal.com' }) },
+  listado: pagina('https://cuenta-en-revision.com/acceso', {}, { lista: { fecha: '2026-12-04', contiene: () => true } }),
   'sin-permiso': { estado: 'sin-permiso', tipo: 'pagina' },
   'no-analizable': { estado: 'no-analizable', tipo: 'pagina' },
   error: { estado: 'error', tipo: 'pagina' },
@@ -47,7 +48,12 @@ function simulacion(nombre, automatico) {
     permissions: { contains: async () => true, request: async () => true, remove: async () => true, onRemoved: { addListener() {} } },
     storage: {
       session: { get: async (k) => ({ [k]: ${estado} ?? undefined }), onChanged: { addListener() {} } },
-      local: { valor: ${automatico}, get: async function () { return { automatico: this.valor }; }, set: async function (v) { this.valor = v.automatico; }, onChanged: { addListener() {} } },
+      local: {
+        valores: { automatico: ${automatico}, lista: ${automatico} ? { activa: true, cantidad: 392164, fecha: '2026-12-04T12:00:00Z' } : undefined },
+        get: async function (k) { return { [k]: this.valores[k] }; },
+        set: async function (v) { Object.assign(this.valores, v); },
+        onChanged: { addListener() {} },
+      },
     },
   };
   </script>`;
