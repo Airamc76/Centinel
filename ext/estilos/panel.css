@@ -151,6 +151,13 @@ footer { color: var(--muted-foreground); font-size: 0.8125rem; border-top: 1px s
 .interruptor input:disabled { cursor: progress; opacity: 0.6; }
 .interruptor:has(input:disabled) { cursor: progress; }
 
+.avisos ul { list-style: none; padding: 0; display: flex; flex-direction: column; gap: var(--space-2); }
+.avisos li { display: flex; flex-direction: column; gap: var(--space-2); background: var(--card); border: 1px solid var(--border); border-radius: var(--radius-md); padding: var(--space-3) var(--space-4); }
+.avisos h4 { margin: 0; font-size: 0.9375rem; line-height: 1.35; }
+.avisos .dominio { background: var(--muted); }
+.opcion .boton { align-self: flex-start; }
+.opcion .boton[hidden] { display: none; }
+
 .fuentes { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: var(--space-2); }
 .fuente {
   display: inline-flex; align-items: center; gap: var(--space-2); min-height: 44px; padding: var(--space-2) var(--space-3);

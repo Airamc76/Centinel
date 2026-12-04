@@ -1,6 +1,8 @@
 // Punto de entrada del análisis: junta los detectores y calcula el veredicto.
 import { descomponerURL } from './dominio.js';
-import { detectarEnLista } from './detectores/lista.js';
+import { detectarAvisos } from './detectores/avisos.js';
+import { detectarEnganos } from './detectores/enganos.js';
+import { detectarEnLista, detectarRecursos, revisarRecursos } from './detectores/lista.js';
 import { detectarPagina } from './detectores/pagina.js';
 import { detectarReputacion } from './detectores/reputacion.js';
 import { detectarTextoVsDestino, detectarURL } from './detectores/url.js';
@@ -30,14 +32,19 @@ export function analizarPagina(crudo, datos, { dominiosConfianza = [], lista = n
   if (!u || pagina.tipo === 'application/pdf') return { analizable: false };
 
   const contenido = detectarPagina(pagina, datos);
+  const terceros = revisarRecursos(pagina, datos, lista, dominiosConfianza);
+  const enganos = detectarEnganos(pagina);
+  // Un minero escrito en la página y otro cargado desde fuera son el mismo problema.
+  const recursos = detectarRecursos(terceros).filter((s) => !enganos.some((e) => e.id === s.id));
   return {
     analizable: true,
     url: u.href,
     dominio: u.dominioRegistrado ?? u.host,
     enLinea: resumenEnLinea(consultas),
+    avisos: detectarAvisos(pagina, datos, terceros.publicidad),
     ...puntuar([
       ...detectarEnLista(pagina.url, datos, lista, dominiosConfianza), ...detectarReputacion(consultas),
-      ...detectarURL(pagina.url, datos), ...contenido.senales,
+      ...detectarURL(pagina.url, datos), ...contenido.senales, ...enganos, ...recursos,
     ], {
       confiable: esDeConfianza(u, datos, dominiosConfianza),
       pideContrasena: contenido.pideContrasena,

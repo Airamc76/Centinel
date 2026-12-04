@@ -35,6 +35,16 @@ Se guarda por pestaña junto con el identificador del documento. Cuando la pesta
 - Los caracteres invisibles o que invierten la lectura se muestran con su código.
 - Las fuentes y los íconos viajan dentro de la extensión.
 
+## 2026-12-04 · Más riesgos que el phishing
+- Un solo interruptor descarga seis listas sin clave. Se eligieron midiendo: HaGeZi Threat Intelligence llevó la detección en PhishTank de 12,4 % a 29,3 %.
+- Pesos por lista: programas dañinos y phishing 55, amenazas 45 (la lista mezcla de todo y tuvo más falsas alarmas), estafas 40. Un dominio en varias listas cuenta una vez, porque comparten fuentes.
+- Los terceros solo suman si cargan código o hacen pedidos; una imagen no. En 46 sitios reales no hubo alarmas.
+- La publicidad y la grabación de sesión se avisan sin puntos: son habituales en sitios legítimos y marcarlas haría que todo diario pareciera peligroso.
+- `pegar-comando` exige la instrucción, el pegado y una excusa de verificación (o un comando preparado), y descarta textos largos para no marcar artículos que explican el engaño.
+- El DNS se recuerda una hora (antes un día): un bloqueo nuevo debe verse pronto.
+- CERT Polska quedó fuera para no pedir otro permiso.
+- Se mantiene la regla: la extensión no es un antivirus y no analiza archivos.
+
 ## 2026-12-04 · Consultas en línea
 - Se integran solo servicios sin clave. Una clave dentro de una extensión publicada se puede extraer.
 - Apagadas por defecto, porque envían nombres de sitios.

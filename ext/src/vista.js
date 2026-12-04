@@ -68,7 +68,7 @@ const ETIQUETAS = {
   cantidad: 'Enlaces afectados', ejemplos: 'Ejemplos', saltos: 'Saltos', cadena: 'Recorrido',
   campos: 'Campos pedidos', apareceEn: 'Aparece en', texto: 'Coincidencia', pideContrasena: 'Pide contraseña',
   icono: 'Ícono', frases: 'Frases', fragmento: 'Fragmento', src: 'Origen', archivo: 'Archivo', servicio: 'Servicio',
-  listaDescargada: 'Lista descargada el',
+  listaDescargada: 'Lista descargada el', tambienEn: 'También en', dominios: 'Dominios', instrucciones: 'Instrucciones',
   registrado: 'Registrado el', antiguedad: 'Antigüedad',
 };
 
@@ -164,6 +164,18 @@ function seccionInvestigar(resultado) {
           e.nombre, icono('external-link'), el('span', { class: 'solo-lectores' }, ' (se abre en otra pestaña)')))))));
 }
 
+/** Lo que conviene saber aunque no sume puntos. */
+function seccionAvisos(avisos) {
+  if (!avisos?.length) return null;
+  return el('section', { class: 'avisos', 'aria-labelledby': 'avisos-titulo' },
+    el('h3', { id: 'avisos-titulo' }, 'Publicidad y rastreo'),
+    el('p', { class: 'nota-topes' }, 'No suma puntos al riesgo.'),
+    el('ul', {}, avisos.map((a) => el('li', {},
+      el('h4', {}, a.titulo),
+      el('p', {}, a.texto),
+      el('p', { class: 'dominio' }, aLaVista(a.dominios.join(', ')))))));
+}
+
 function notaEnLinea(enLinea) {
   if (!enLinea) return null;
   const frases = [
@@ -202,6 +214,7 @@ function vistaResultado({ resultado, tipo }, acciones) {
       resultado.senales.some((s) => s.aporte < s.peso)
         ? el('p', { class: 'nota-topes' }, 'Algunas suman menos de su peso porque el puntaje tiene topes.') : null,
       el('ol', { class: 'senales' }, resultado.senales.map((s, i) => filaDeSenal(s, i, barra.resaltar)))) : null,
+    seccionAvisos(resultado.avisos),
     seccionInvestigar(resultado),
     el('div', { class: 'acciones' },
       boton(esEnlace ? 'Analizar esta página' : 'Analizar de nuevo', 'refresh-cw', acciones.analizar, 'secundario')),

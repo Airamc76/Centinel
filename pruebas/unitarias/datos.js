@@ -15,4 +15,5 @@ export const datos = {
   proveedoresIdentidad: JSON.parse(leer('proveedores-identidad.json')),
   marcosConocidos: JSON.parse(leer('marcos-conocidos.json')),
   excepcionesLista: JSON.parse(leer('excepciones-lista.json')),
+  grabacion: JSON.parse(leer('grabacion.json')),
 };

@@ -20,7 +20,8 @@ Viene apagado. Al desactivarlo, la extensión devuelve el permiso. También se p
 ## Privacidad
 - El análisis ocurre en el navegador. Con las opciones apagadas, la extensión no hace ningún pedido a internet.
 - Al activar las consultas en línea, envía el nombre del sitio analizado a `security.cloudflare-dns.com` y `rdap.org`. Con el análisis automático, esto incluye los sitios que la persona visita. No necesita un permiso adicional, porque esos servicios aceptan pedidos de cualquier origen.
-- Al activar la lista de phishing, descarga un archivo público desde `raw.githubusercontent.com`, sin cookies ni referencia. No necesita un permiso adicional. Ver [FUENTES.md](FUENTES.md).
+- Al activar las listas de amenazas, descarga archivos públicos desde `raw.githubusercontent.com` y `malware-filter.gitlab.io`, sin cookies ni referencia. No necesita un permiso adicional. Ver [FUENTES.md](FUENTES.md).
+- Para comparar los terceros, lee de la pestaña analizada las direcciones de sus scripts, marcos y pedidos, y se queda solo con el origen. No intercepta el tráfico.
 - No guarda las páginas completas. Conserva el veredicto y la evidencia de cada señal (direcciones y fragmentos breves) hasta que la pestaña carga otra página, se cierra o se cierra el navegador.
 - Los enlaces que se analizan no se abren.
 - Los enlaces a MITRE ATT&CK y a las fuentes de investigación se abren solo si la persona los pulsa.

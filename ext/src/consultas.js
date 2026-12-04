@@ -7,7 +7,9 @@ export const DNS_SEGURO = 'https://security.cloudflare-dns.com/dns-query';
 export const RDAP = 'https://rdap.org/domain/';
 export const CLAVE_CONSULTAS = 'consultas';
 const ESPERA = 4000;
-const VIGENCIA = 24 * 60 * 60 * 1000;
+const HORA = 60 * 60 * 1000;
+// Un bloqueo puede aparecer en cualquier momento; la fecha de registro no cambia.
+export const VIGENCIA = { dns: HORA, rdap: 24 * HORA };
 
 export const consultasActivas = async () => (await chrome.storage.local.get(CLAVE_CONSULTAS))[CLAVE_CONSULTAS] === true;
 export const guardarConsultas = (activas) => chrome.storage.local.set({ [CLAVE_CONSULTAS]: activas });
@@ -27,10 +29,10 @@ export function nombresConsultables(direccion, datos, dominiosConfianza = []) {
   return { host: u.host, dominio: compartido ? null : registrado };
 }
 
-// Las respuestas se recuerdan hasta cerrar el navegador, como máximo un día.
-async function recordar(clave, preguntar) {
+// Las respuestas se recuerdan como máximo lo que dura su vigencia, y nunca tras cerrar el navegador.
+async function recordar(clave, vigencia, preguntar) {
   const guardada = (await chrome.storage.session.get(clave))[clave];
-  if (guardada && Date.now() - guardada.cuando < VIGENCIA) return guardada.valor;
+  if (guardada && Date.now() - guardada.cuando < vigencia) return guardada.valor;
   const valor = await preguntar();
   await chrome.storage.session.set({ [clave]: { valor, cuando: Date.now() } });
   return valor;
@@ -68,8 +70,8 @@ export async function consultar(direccion, datos, dominiosConfianza) {
   const nombres = nombresConsultables(direccion, datos, dominiosConfianza);
   if (!nombres) return null;
   const [dns, rdap] = await Promise.allSettled([
-    recordar(`dns:${nombres.host}`, () => bloqueaElDns(nombres.host)),
-    nombres.dominio ? recordar(`rdap:${nombres.dominio}`, () => fechaDeRegistro(nombres.dominio)) : null,
+    recordar(`dns:${nombres.host}`, VIGENCIA.dns, () => bloqueaElDns(nombres.host)),
+    nombres.dominio ? recordar(`rdap:${nombres.dominio}`, VIGENCIA.rdap, () => fechaDeRegistro(nombres.dominio)) : null,
   ]);
   return {
     ...nombres,

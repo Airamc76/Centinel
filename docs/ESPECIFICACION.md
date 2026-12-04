@@ -80,6 +80,15 @@ Cada detector es una **función pura** que recibe datos ya extraídos y devuelve
 | dominio-nuevo | dominio registrado hace menos de 30 días (consulta RDAP, opcional) | 20 | T1583.001 |
 | bloqueado-por-dns | el DNS de seguridad de Cloudflare bloquea el nombre (consulta opcional) | 60 | T1566.002 |
 | en-lista-de-phishing | figura en la lista de Phishing.Database descargada (opcional) | 55 | T1566.002 |
+| en-lista-de-malware | figura en URLhaus, vía malware-filter (opcional) | 55 | T1608.001 |
+| en-lista-de-amenazas | figura en HaGeZi Threat Intelligence (opcional) | 45 | T1566.002 |
+| en-lista-de-estafas | figura en HaGeZi Fake (opcional) | 40 | T1583.001 |
+| recurso-de-amenaza | carga código de un tercero listado (opcional) | 35 | T1189 |
+| pegar-comando | pide abrir una ventana del sistema y pegar un comando | 55 | T1204.004 |
+| falsa-alerta-de-virus | anuncia una infección y presiona a llamar o no cerrar | 35 | T1566.004 |
+| cebo-de-notificaciones | pide pulsar "Permitir" para continuar | 30 | T1204 |
+| minero-de-criptomonedas | minería en el navegador | 30 | T1496.001 |
+| falsa-actualizacion | actualización del navegador ofrecida como archivo | 25 | T1189 |
 | certificado-nuevo | primer certificado emitido hace menos de 7 días (consulta crt.sh, opcional) | 10 | T1588.004 |
 | texto-vs-destino | el texto del enlace muestra un dominio y el href lleva a otro | 25 | T1566.002 |
 | combosquatting | nombre de marca combinado con otras palabras en el dominio registrado | 25 | T1583.001, T1036 |
@@ -138,7 +147,8 @@ ext/
   src/cargar-datos.js    lee las listas una sola vez
   src/vista.js           dibuja el panel (sin APIs de la extensión)
   src/automatico.js      permiso opcional del análisis automático
-  src/lista-amenazas.js  lista pública de phishing: descarga y consulta local
+  src/lista-amenazas.js  listas públicas de amenazas: descarga y consulta local
+  src/detectores/lista.js, enganos.js, avisos.js
   src/detectores/reputacion.js, fecha.js
   src/investigar.js      enlaces de consulta manual a otras fuentes
   src/detectores/lista.js

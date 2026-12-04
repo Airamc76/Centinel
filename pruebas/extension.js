@@ -241,22 +241,32 @@ test('el panel dibuja un resultado guardado por una versión anterior', async ()
   await pagina.close();
 });
 
-test('activar la lista la descarga, y el análisis avisa si el dominio figura', async () => {
+test('activar las listas las descarga, y el análisis avisa de la página y de sus terceros', async () => {
   const url = 'https://reportada-de-prueba.com/';
   PAGINAS[url] = '<title>Portada</title><p>Texto sin nada raro.</p>';
-  const relleno = Array.from({ length: 12000 }, (_, i) => `relleno-${i}.invalid`).join('\n');
+  const relleno = Array.from({ length: 21000 }, (_, i) => `relleno-${i}.invalid`).join('\n');
+  const tercero = 'https://pagina-con-tercero.com/';
+  PAGINAS[tercero] = '<title>Portada</title><p>Nada raro.</p><script src="https://cdn.codigo-malo-de-prueba.com/a.js"></script>';
   let descargas = 0;
-  await contexto.route('https://raw.githubusercontent.com/**', (ruta) => {
+  const servirLista = (ruta) => {
     descargas++;
-    return ruta.fulfill({ contentType: 'text/plain', headers: { 'access-control-allow-origin': '*' }, body: `${relleno}\nreportada-de-prueba.com\n` });
-  });
+    const url = ruta.request().url();
+    const extra = url.includes('Phishing-Database') ? 'reportada-de-prueba.com'
+      : url.includes('tif.mini') ? 'codigo-malo-de-prueba.com' : '';
+    return ruta.fulfill({ contentType: 'text/plain', headers: { 'access-control-allow-origin': '*' }, body: `${relleno}\n${extra}\n` });
+  };
+  await contexto.route('https://raw.githubusercontent.com/**', servirLista);
+  await contexto.route('https://malware-filter.gitlab.io/**', servirLista);
   const panel = await contexto.newPage();
   await panel.goto(`chrome-extension://${idExtension}/panel.html`);
-  const interruptor = panel.getByRole('switch', { name: 'Comparar con una lista pública de phishing' });
+  const interruptor = panel.getByRole('switch', { name: 'Comparar con listas públicas de amenazas' });
   assert.equal(await interruptor.isChecked(), false);
   await interruptor.check();
-  await panel.getByText(/^Activada: 12\D?001 dominios/).waitFor();
-  assert.equal(descargas, 1);
+  await panel.getByText(/^Activadas: 126\D?002 entradas de 6 listas/).waitFor();
+  assert.equal(descargas, 6);
+  await panel.getByRole('button', { name: 'Actualizar ahora' }).click();
+  await panel.getByText(/^Activadas: 126\D?002/).waitFor();
+  await esperar(() => descargas, (n) => n === 12, 'no actualizó');
 
   const { pagina, id } = await abrir(url);
   await pulsarIcono(url);
@@ -269,13 +279,19 @@ test('activar la lista la descarga, y el análisis avisa si el dominio figura', 
   assert.deepEqual(fallos, []);
   await detalle.close();
 
+  const otra = await abrir(tercero);
+  await pulsarIcono(tercero);
+  const conTercero = (await esperarEstado(otra.id, 'listo')).resultado;
+  assert.deepEqual(conTercero.senales.map((s) => s.id), ['recurso-de-amenaza']);
+  await otra.pagina.close();
+
   await panel.bringToFront();
   await interruptor.uncheck();
-  await panel.getByText(/^Desactivada/).waitFor();
+  await panel.getByText(/^Desactivadas/).waitFor();
   await pagina.bringToFront();
   await pulsarIcono(url);
   await esperar(() => estadoDe(id), (e) => e?.estado === 'listo' && e.resultado.puntaje === 0, 'siguió usando la lista');
-  assert.equal(descargas, 1);
+  assert.equal(descargas, 12);
   await panel.close();
   await pagina.close();
 });

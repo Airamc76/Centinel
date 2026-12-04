@@ -11,6 +11,7 @@ const interruptor = document.getElementById('automatico');
 const avisoAutomatico = document.getElementById('automatico-estado');
 const interruptorLista = document.getElementById('lista');
 const avisoLista = document.getElementById('lista-estado');
+const botonLista = document.getElementById('lista-actualizar');
 let descargando = false;
 const interruptorConsultas = document.getElementById('consultas');
 const avisoConsultas = document.getElementById('consultas-estado');
@@ -60,35 +61,56 @@ interruptor.addEventListener('change', async () => {
 });
 chrome.storage.local.onChanged.addListener(() => reflejarAutomatico());
 
-const describirLista = ({ cantidad, fecha }) => `Activada: ${cantidad.toLocaleString('es-419')} dominios, descargada el ${
-  new Date(fecha).toLocaleDateString('es-419', { day: 'numeric', month: 'long' })}.`;
+function describirLista({ fuentes, fallidas = [] }) {
+  const disponibles = Object.values(fuentes);
+  if (disponibles.length === 0) return 'Activadas. Todavía no se descargó ninguna lista.';
+  const cantidad = disponibles.reduce((total, f) => total + f.cantidad, 0);
+  // La más antigua dice qué tan al día está el conjunto.
+  const fecha = new Date(Math.min(...disponibles.map((f) => Date.parse(f.fecha))));
+  return [
+    `Activadas: ${cantidad.toLocaleString('es-419')} entradas de ${disponibles.length} ${disponibles.length === 1 ? 'lista' : 'listas'}.`,
+    `Actualizadas el ${fecha.toLocaleString('es-419', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })}.`,
+    fallidas.length ? `No se pudo descargar: ${fallidas.join(', ')}.` : '',
+  ].filter(Boolean).join(' ');
+}
 
 async function reflejarLista() {
   if (descargando) return;
   const estado = await estadoDeLista();
   interruptorLista.checked = estado.activa;
+  botonLista.hidden = !estado.activa;
   if (estado.activa) avisoLista.textContent = describirLista(estado);
 }
 
-interruptorLista.addEventListener('change', async () => {
+/** Descarga o borra las listas, sin permitir otra orden mientras tanto. */
+async function cambiarListas(activar) {
   descargando = true;
   interruptorLista.disabled = true;
+  botonLista.disabled = true;
+  const yaEstaban = (await estadoDeLista()).activa;
   try {
-    if (interruptorLista.checked) {
-      avisoLista.textContent = 'Descargando la lista…';
+    if (activar) {
+      avisoLista.textContent = 'Descargando las listas…';
       avisoLista.textContent = describirLista(await activarLista());
     } else {
       await desactivarLista();
-      avisoLista.textContent = 'Desactivada. La lista se borró de tu equipo.';
+      avisoLista.textContent = 'Desactivadas. Las listas se borraron de tu equipo.';
     }
   } catch {
-    await desactivarLista().catch(() => {});
-    avisoLista.textContent = 'No se pudo descargar la lista. Revisa tu conexión y vuelve a intentarlo.';
+    // Si ya había listas descargadas, un fallo al actualizar no las borra.
+    if (!yaEstaban) await desactivarLista().catch(() => {});
+    avisoLista.textContent = 'No se pudieron descargar las listas. Revisa tu conexión y vuelve a intentarlo.';
   }
   descargando = false;
   interruptorLista.disabled = false;
-  interruptorLista.checked = (await estadoDeLista()).activa;
-});
+  botonLista.disabled = false;
+  const { activa } = await estadoDeLista();
+  interruptorLista.checked = activa;
+  botonLista.hidden = !activa;
+}
+
+interruptorLista.addEventListener('change', () => cambiarListas(interruptorLista.checked));
+botonLista.addEventListener('click', () => cambiarListas(true));
 chrome.storage.local.onChanged.addListener((cambios) => {
   if (cambios[CLAVE_LISTA]) reflejarLista();
 });

@@ -3,13 +3,13 @@
 //   datos/feeds-descargados/phishing.txt   una URL por línea
 //   datos/feeds-descargados/legitimas.csv  formato Tranco (posición,dominio)
 //
-//   datos/feeds-descargados/lista-dominios.txt   lista de Phishing.Database (con --lista)
+//   datos/feeds-descargados/listas/              las listas de la extensión (npm run listas), con --lista
 //
 // Uso: node pruebas/medir.js [semilla] [tamaño] [--ejemplos] [--lista] [--phishing=archivo]
-// Con --lista no sirve medir contra phishing.txt: sale de la misma fuente.
+// Con --lista no sirve medir contra phishing.txt: sale de la misma fuente que una de las listas.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { analizarEnlace } from '../ext/src/analizar.js';
-import { crearIndice, enIndice } from '../ext/src/lista-amenazas.js';
+import { listasDescargadas } from './listas.js';
 import { datos } from './unitarias/datos.js';
 
 const [semilla = 1, tamano = 5000] = process.argv.slice(2).filter((a) => !a.startsWith('--')).map(Number);
@@ -25,11 +25,7 @@ function urlsDe(nombre) {
   return filas.slice(1).map((l) => (l.split(',')[1].startsWith('"') ? l.split('"')[1] : l.split(',')[1]));
 }
 
-let lista = null;
-if (process.argv.includes('--lista')) {
-  const indice = crearIndice(leer('lista-dominios.txt').join('\n'));
-  lista = { fecha: '', contiene: (nombre) => enIndice(indice, nombre) };
-}
+const lista = process.argv.includes('--lista') ? listasDescargadas() : null;
 
 /** Muestra reproducible, con una sola URL por host para que una campaña no domine el resultado. */
 function muestra(urls) {

@@ -7,7 +7,7 @@
 export function extraerPagina() {
   const MAX = {
     texto: 30000, enlaces: 600, formularios: 40, campos: 200, scripts: 40, largoScript: 20000,
-    imagenes: 80, marcos: 60, raices: 100, elementos: 20000,
+    imagenes: 80, marcos: 60, raices: 100, elementos: 20000, recursos: 250,
   };
   const accesor = (clase, nombre) => Object.getOwnPropertyDescriptor(clase.prototype, nombre).get;
   const leer = (clase, nombre, el) => accesor(clase, nombre).call(el);
@@ -84,7 +84,28 @@ export function extraerPagina() {
     else if (formularios.size < MAX.formularios || formularios.has(form)) describirFormulario(form).campos.push(dato);
   }
 
+  // Terceros de los que se carga contenido. Solo se guarda el origen, nunca la ruta ni los parámetros.
+  const recursos = new Map();
+  const anotar = (direccion, tipo) => {
+    if (!direccion || recursos.size >= MAX.recursos) return;
+    try {
+      const u = new URL(direccion, base);
+      if (!/^https?:$/.test(u.protocol) || u.hostname === location.hostname) return;
+      recursos.set(`${tipo} ${u.hostname}`, { url: `${u.origin}/`, tipo });
+    } catch {
+      // Una dirección mal escrita no es un recurso.
+    }
+  };
+  for (const s of todos('script[src]', 300)) anotar(atributo(s, 'src'), 'script');
+  // Incluye lo que los scripts cargaron después, que no siempre queda en el documento.
+  const TIPOS = { script: 'script', iframe: 'marco', xmlhttprequest: 'pedido', fetch: 'pedido', beacon: 'pedido' };
+  for (const r of performance.getEntriesByType('resource')) anotar(r.name, TIPOS[r.initiatorType] ?? 'otro');
+
   const cuerpo = Document.prototype.querySelector.call(document, 'body');
+  // De una página muy larga se guarda el principio y el final: las ventanas superpuestas suelen ir al final.
+  const completo = cuerpo ? String(textoDe(cuerpo)).slice(0, 400000).replace(/\s+/g, ' ').trim() : '';
+  const visible = completo.length > MAX.texto
+    ? `${completo.slice(0, MAX.texto - 6000)} ${completo.slice(-5999)}` : completo;
   const raiz = leer(Document, 'documentElement', document);
   const titulo = Document.prototype.querySelector.call(document, 'title');
 
@@ -93,7 +114,7 @@ export function extraerPagina() {
     tipo: leer(Document, 'contentType', document),
     titulo: titulo ? recortar(leer(Node, 'textContent', titulo)) : '',
     encabezados: todos('h1, h2', 20).map((h) => recortar(textoDe(h), 200)),
-    texto: cuerpo ? recortar(textoDe(cuerpo), MAX.texto) : '',
+    texto: visible,
     formularios: [...formularios.values()],
     camposSueltos: sueltos,
     enlaces: todos('a[href], area[href]', MAX.enlaces).map((a) => ({
@@ -115,6 +136,7 @@ export function extraerPagina() {
     scripts: todos('script:not([src])', MAX.scripts)
       .filter((s) => !/json|template|importmap/i.test(atributo(s, 'type') ?? ''))
       .map((s) => leer(Node, 'textContent', s).slice(0, MAX.largoScript)),
+    recursos: [...recursos.values()],
     manejadores: [raiz, cuerpo].filter(Boolean).flatMap((el) => ['oncontextmenu', 'onselectstart']
       .filter((n) => atributo(el, n) !== null)
       .map((n) => ({ evento: n.slice(2), codigo: recortar(atributo(el, n), 200) }))),

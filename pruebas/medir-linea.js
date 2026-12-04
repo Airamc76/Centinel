@@ -1,13 +1,13 @@
 // Mide cuánto suman la lista y el DNS de seguridad. Pregunta nombres a Cloudflare: no visita ningún
 // sitio. RDAP no se mide aquí porque limita las consultas seguidas.
 //
-//   datos/feeds-descargados/  phishtank.csv, openphish.txt, legitimas.csv, lista-dominios.txt
+//   datos/feeds-descargados/  phishtank.csv, openphish.txt, legitimas.csv y listas/ (npm run listas)
 //
 // Uso: node pruebas/medir-linea.js [semilla]
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { analizarEnlace } from '../ext/src/analizar.js';
 import { consultar, DNS_SEGURO } from '../ext/src/consultas.js';
-import { crearIndice, enIndice } from '../ext/src/lista-amenazas.js';
+import { listasDescargadas } from './listas.js';
 import { datos } from './unitarias/datos.js';
 
 const semilla = Number(process.argv[2] ?? 1);
@@ -19,8 +19,7 @@ globalThis.chrome = { storage: { session: { get: async (k) => ({ [k]: memoria[k]
 const real = globalThis.fetch;
 globalThis.fetch = (url, opciones) => (url.startsWith(DNS_SEGURO) ? real(url, opciones) : Promise.resolve(new Response('', { status: 404 })));
 
-const indice = crearIndice(leer('lista-dominios.txt').join('\n'));
-const lista = { fecha: '', contiene: (nombre) => enIndice(indice, nombre) };
+const lista = listasDescargadas();
 
 /** Muestra reproducible con una sola URL por host. */
 function muestra(urls, tamano) {
@@ -47,7 +46,7 @@ const conjuntos = [
   ['Tranco (legítimos)', muestra(leer('legitimas.csv').map((l) => `https://${l.split(',')[1]}/`), 1000)],
 ];
 
-const lineas = [`Semilla ${semilla} · alerta = "Bajo" o más`, '', '| Muestra | n | Reglas | Reglas + lista | Reglas + lista + DNS | Consultas sin respuesta |', '|---|---|---|---|---|---|'];
+const lineas = [`Semilla ${semilla} · alerta = "Bajo" o más`, '', '| Muestra | n | Reglas | Reglas + listas | Reglas + listas + DNS | Consultas sin respuesta |', '|---|---|---|---|---|---|'];
 for (const [nombre, urls] of conjuntos) {
   const resultados = [];
   for (let i = 0; i < urls.length; i += 8) {

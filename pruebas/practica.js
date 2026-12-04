@@ -29,7 +29,18 @@ export const PAGINAS = {
   '/': plantilla('Práctica de Centinel', `<h1>Práctica de Centinel</h1>
 <p>Estas páginas son de ejemplo y viven en tu equipo.</p>
 <p><a href="/falsa">Página de acceso sospechosa</a></p>
+<p><a href="/comando">Falsa verificación que pide pegar un comando</a></p>
+<p><a href="/alerta">Falsa alerta de virus</a></p>
 <p><a href="/normal">Página sin señales</a></p>`),
+  // Solo imitan el texto del engaño: no copian nada al portapapeles ni descargan archivos.
+  '/comando': plantilla('Verificación (ejemplo)', `<h1>Verificación humana (ejemplo)</h1>
+<p><strong>Es una práctica: no sigas estos pasos.</strong></p>
+<p>Para demostrar que no eres un robot, presiona la tecla Windows + R, luego Ctrl + V y Enter.</p>
+<p><a href="/">Volver</a></p>`),
+  '/alerta': plantilla('Alerta de seguridad (ejemplo)', `<h1>Se ha detectado un virus (ejemplo)</h1>
+<p><strong>Es una práctica: no llames a ningún número.</strong></p>
+<p>Tu computadora está infectada. No cierres esta página y llama al soporte: +1 (000) 000-0000.</p>
+<p><a href="/">Volver</a></p>`),
   // El botón no envía nada y el destino del formulario usa un dominio reservado que no existe.
   '/falsa': plantilla('Verifica tu cuenta (ejemplo)', `<h1>Tu cuenta será suspendida en 24 horas</h1>
 <p>Ejemplo de práctica: no escribas datos reales. Verifica tu identidad de inmediato para evitar el bloqueo.</p>

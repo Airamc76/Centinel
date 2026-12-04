@@ -13,8 +13,18 @@ export const PESOS = Object.freeze({
   'acortador': 5,
   'redirecciones-encadenadas': 10,
   'texto-vs-destino': 25,
-  // Reputación (solo si la persona activa la lista). Por sí sola alcanza "Alto".
+  // Reputación (solo si la persona activa las listas)
+  'en-lista-de-malware': 55,
   'en-lista-de-phishing': 55,
+  'en-lista-de-amenazas': 45,
+  'en-lista-de-estafas': 40,
+  'recurso-de-amenaza': 35,
+  // Programas dañinos y publicidad invasiva
+  'pegar-comando': 55,
+  'falsa-alerta-de-virus': 35,
+  'cebo-de-notificaciones': 30,
+  'minero-de-criptomonedas': 30,
+  'falsa-actualizacion': 25,
   // Consultas en línea (solo si la persona las activa)
   'bloqueado-por-dns': 60,
   'dominio-nuevo': 20,

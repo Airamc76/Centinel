@@ -1,6 +1,6 @@
 {
   "name": "centinel",
-  "version": "0.1.5",
+  "version": "0.1.6",
   "private": true,
   "type": "module",
   "license": "MIT",
@@ -9,6 +9,7 @@
     "test:navegador": "node --test pruebas/e2e.js pruebas/extension.js pruebas/automatico.js",
     "practica": "node pruebas/practica.js",
     "vista": "node pruebas/vista-previa.js",
+    "listas": "node pruebas/listas.js",
     "medir": "node pruebas/medir.js",
     "medir:linea": "node pruebas/medir-linea.js"
   },

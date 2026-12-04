@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { analizarEnlace, analizarPagina } from '../../ext/src/analizar.js';
 import { enlacesDeInvestigacion } from '../../ext/src/investigar.js';
-import { crearIndice, enIndice } from '../../ext/src/lista-amenazas.js';
+import { crearIndice, enIndice, estadoDeLista, FUENTES } from '../../ext/src/lista-amenazas.js';
 import { datos } from './datos.js';
 
 const indice = crearIndice(`# comentario
@@ -13,7 +13,21 @@ sitio.paginas-raras.net
 mercadolibre.com.ar
 pastebin.com
 `);
-const lista = { fecha: '2026-12-04T10:00:00Z', contiene: (nombre) => enIndice(indice, nombre) };
+const fuenteDe = (...dominios) => {
+  const propio = crearIndice(dominios.join('\n'));
+  return { fecha: '2026-12-04T10:00:00Z', contiene: (nombre) => enIndice(propio, nombre) };
+};
+const lista = { fuentes: { phishing: { fecha: '2026-12-04T10:00:00Z', contiene: (nombre) => enIndice(indice, nombre) } } };
+const varias = {
+  fuentes: {
+    phishing: fuenteDe('en-todas.com'),
+    malware: fuenteDe('descargas-malas.com', 'en-todas.com'),
+    amenazas: fuenteDe('sitio-turbio.com', 'en-todas.com', 'codigo-malo.com', 'paypal.com', 'pastebin.com'),
+    estafas: fuenteDe('tienda-falsa.com'),
+    publicidad: fuenteDe('anuncios-emergentes.com'),
+    mineros: fuenteDe('minero-web.com'),
+  },
+};
 const ids = (r) => r.senales.map((s) => s.id);
 
 test('el índice solo guarda nombres de dominio', () => {
@@ -54,6 +68,61 @@ test('las marcas agregadas se reconocen en direcciones y no marcan sus sitios', 
   assert.ok(ids(analizarEnlace('https://bradesco-acesso.com/', datos)).includes('combosquatting'));
   for (const url of ['https://banco.bradesco/', 'https://www.amazon.it/', 'https://www.xfinity.com/', 'https://allegro.pl/']) {
     assert.deepEqual(ids(analizarEnlace(url, datos)), [], url);
+  }
+});
+
+test('cada lista tiene su señal, y un dominio repetido cuenta una sola vez', () => {
+  const casos = { 'descargas-malas.com': 'en-lista-de-malware', 'sitio-turbio.com': 'en-lista-de-amenazas', 'tienda-falsa.com': 'en-lista-de-estafas' };
+  for (const [dominio, id] of Object.entries(casos)) {
+    assert.deepEqual(ids(analizarEnlace(`https://${dominio}/`, datos, { lista: varias })), [id], dominio);
+  }
+  const r = analizarEnlace('https://en-todas.com/', datos, { lista: varias });
+  assert.deepEqual(ids(r), ['en-lista-de-malware']);
+  assert.deepEqual(r.senales[0].evidencia.tambienEn, ['Phishing.Database', 'HaGeZi Threat Intelligence']);
+});
+
+const conRecursos = (recursos, extra = {}) => analizarPagina({ url: 'https://revista-de-ejemplo.com/', recursos, ...extra }, datos, { lista: varias });
+
+test('cargar código de un dominio listado es una señal; una imagen no', () => {
+  const r = conRecursos([{ url: 'https://cdn.codigo-malo.com/', tipo: 'script' }]);
+  assert.deepEqual(ids(r), ['recurso-de-amenaza']);
+  assert.equal(r.nivel.id, 'medio');
+  assert.deepEqual(r.senales[0].evidencia.dominios, ['codigo-malo.com']);
+  assert.deepEqual(ids(conRecursos([{ url: 'https://codigo-malo.com/', tipo: 'otro' }])), []);
+  assert.deepEqual(ids(conRecursos([], { marcos: [{ src: 'https://codigo-malo.com/m' }] })), ['recurso-de-amenaza']);
+});
+
+test('no se marcan recursos propios, de marcas ni de plataformas compartidas', () => {
+  const r = conRecursos([
+    { url: 'https://paypal.com/', tipo: 'script' }, { url: 'https://pastebin.com/', tipo: 'script' },
+    { url: 'https://revista-de-ejemplo.com/', tipo: 'script' },
+  ]);
+  assert.deepEqual(ids(r), []);
+});
+
+test('un minero cargado desde fuera suma; la publicidad emergente solo avisa', () => {
+  assert.deepEqual(ids(conRecursos([{ url: 'https://minero-web.com/', tipo: 'script' }])), ['minero-de-criptomonedas']);
+  const r = conRecursos([{ url: 'https://anuncios-emergentes.com/', tipo: 'script' }]);
+  assert.equal(r.puntaje, 0);
+  assert.deepEqual(r.avisos.map((a) => [a.id, a.dominios]), [['publicidad-emergente', ['anuncios-emergentes.com']]]);
+});
+
+test('las herramientas que graban la sesión se avisan sin necesidad de listas ni puntos', () => {
+  const r = analizarPagina({ url: 'https://revista-de-ejemplo.com/', recursos: [{ url: 'https://script.hotjar.com/', tipo: 'script' }, { url: 'https://nohotjar.com/', tipo: 'script' }] }, datos);
+  assert.equal(r.puntaje, 0);
+  assert.deepEqual(r.avisos.map((a) => [a.id, a.dominios]), [['grabacion-de-sesion', ['hotjar.com']]]);
+});
+
+test('las listas aceptan el formato de archivo hosts y la configuración anterior se conserva', async () => {
+  assert.equal(enIndice(crearIndice('# x\n0.0.0.0 minero-web.com\n127.0.0.1\totro.com'), 'minero-web.com'), true);
+  globalThis.chrome = { storage: { local: { get: async () => ({ lista: { activa: true, fecha: '2026-12-04T00:00:00Z', cantidad: 5 } }) } } };
+  assert.deepEqual(await estadoDeLista(), { activa: true, fuentes: { phishing: { fecha: '2026-12-04T00:00:00Z', cantidad: 5 } } });
+  delete globalThis.chrome;
+});
+
+test('ninguna lista pide clave y todas llegan por HTTPS', () => {
+  for (const f of FUENTES) {
+    assert.match(f.url, /^https:\/\/(raw\.githubusercontent\.com|malware-filter\.gitlab\.io)\/[^?]*$/, f.id);
   }
 });
 

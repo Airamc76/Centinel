@@ -11,6 +11,7 @@ const LISTAS = {
   proveedoresIdentidad: 'proveedores-identidad.json',
   marcosConocidos: 'marcos-conocidos.json',
   excepcionesLista: 'excepciones-lista.json',
+  grabacion: 'grabacion.json',
 };
 
 async function leer(nombre) {

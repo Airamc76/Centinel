@@ -47,6 +47,10 @@ export function validarPagina(crudo) {
       return { src: texto(m.src, 2048), oculto: m.oculto === true };
     }),
     scripts: lista(p.scripts, 40, (v) => texto(v, 20000)),
+    recursos: lista(p.recursos, 250, (v) => {
+      const r = objeto(v);
+      return { url: texto(r.url, 300), tipo: texto(r.tipo, 10) };
+    }),
     manejadores: lista(p.manejadores, 10, (v) => {
       const m = objeto(v);
       return { evento: texto(m.evento, 30), codigo: texto(m.codigo, 200) };

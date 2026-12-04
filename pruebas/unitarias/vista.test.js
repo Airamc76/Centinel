@@ -17,10 +17,10 @@ test('el panel nunca inserta HTML', () => {
 });
 
 test('los pedidos a internet van solo a los destinos declarados, sin cookies ni referencia', () => {
-  const esperados = { 'lista-amenazas.js': ['URL_LISTA'], 'consultas.js': ['`${DNS_SEGURO}?name=${encodeURIComponent(host)}&type=A`', '`${RDAP}${encodeURIComponent(dominio)}`'] };
+  const esperados = { 'lista-amenazas.js': ['fuente.url'], 'consultas.js': ['`${DNS_SEGURO}?name=${encodeURIComponent(host)}&type=A`', '`${RDAP}${encodeURIComponent(dominio)}`'] };
   for (const [archivo, destinos] of Object.entries(esperados)) {
     const codigo = readFileSync(new URL(`../../ext/src/${archivo}`, import.meta.url), 'utf8');
-    assert.deepEqual([...codigo.matchAll(/\bfetch\((`[^`]*`|[A-Z_]+)/g)].map((m) => m[1]), destinos, archivo);
+    assert.deepEqual([...codigo.matchAll(/\bfetch\((`[^`]*`|[A-Za-z_.]+)/g)].map((m) => m[1]), destinos, archivo);
     assert.match(codigo, /credentials: 'omit', referrerPolicy: 'no-referrer'/, archivo);
   }
 });

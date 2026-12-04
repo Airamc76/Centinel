@@ -5,14 +5,11 @@
 
 import { senal } from './senal.js';
 import { detectarTextoVsDestino } from './url.js';
-import { descomponerURL, esIPPrivada, esqueleto, mezclaAlfabetos } from '../dominio.js';
+import { normalizar } from './texto.js';
+import { descomponerURL, esIPPrivada } from '../dominio.js';
 
 const dominioDe = (u) => u.dominioRegistrado ?? u.host;
 const marcaDe = (dominio, datos) => datos.marcas.find((m) => m.dominios.includes(dominio)) ?? null;
-/** Deja el texto comparable y deshace dos trampas: caracteres invisibles y letras de otro alfabeto. */
-const normalizar = (t) => t.replace(/\p{Cf}/gu, '')
-  .replace(/\p{L}+/gu, (palabra) => (mezclaAlfabetos(palabra) ? esqueleto(palabra) : palabra))
-  .toLowerCase().normalize('NFKD').replace(/\p{M}/gu, '').replace(/\s+/g, ' ').trim();
 const escapar = (t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const contienePalabra = (texto, palabra) => new RegExp(`(^|[^a-z0-9])${escapar(palabra)}($|[^a-z0-9])`).test(texto);
 const todosLosCampos = (p) => [...p.formularios.flatMap((f) => f.campos), ...p.camposSueltos];

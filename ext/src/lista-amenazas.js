@@ -1,13 +1,43 @@
-// Lista pública de dominios de phishing: opcional y apagada por defecto. Se descarga entera y se
-// compara en el equipo, así que lo que la persona visita no sale del navegador. Es el único archivo
-// de la extensión que pide algo a internet.
+// Listas públicas de dominios peligrosos: opcionales y apagadas por defecto. Se descargan enteras y se
+// comparan en el equipo, así que lo que la persona visita no sale del navegador. Ninguna pide clave.
 
-export const URL_LISTA = 'https://raw.githubusercontent.com/Phishing-Database/Phishing.Database/master/phishing-domains-ACTIVE.txt';
+const GITHUB = 'https://raw.githubusercontent.com';
+const HAGEZI = `${GITHUB}/hagezi/dns-blocklists/main/wildcard`;
+
+/**
+ * `horas` = cada cuánto se renueva. `minimo` = una respuesta con menos entradas no es la lista esperada.
+ * La de phishing conserva su clave anterior para no descargarla otra vez al actualizar la extensión.
+ */
+export const FUENTES = Object.freeze([
+  {
+    id: 'phishing', clave: 'dominios', nombre: 'Phishing.Database', horas: 24, minimo: 10000,
+    url: `${GITHUB}/Phishing-Database/Phishing.Database/master/phishing-domains-ACTIVE.txt`,
+  },
+  {
+    id: 'amenazas', nombre: 'HaGeZi Threat Intelligence', horas: 12, minimo: 20000,
+    url: `${HAGEZI}/tif.mini-onlydomains.txt`,
+  },
+  {
+    id: 'malware', nombre: 'URLhaus, vía malware-filter', horas: 12, minimo: 500,
+    url: 'https://malware-filter.gitlab.io/malware-filter/urlhaus-filter-domains.txt',
+  },
+  {
+    id: 'estafas', nombre: 'HaGeZi Fake', horas: 12, minimo: 1000,
+    url: `${HAGEZI}/fake-onlydomains.txt`,
+  },
+  {
+    id: 'publicidad', nombre: 'HaGeZi Pop-Up Ads', horas: 24, minimo: 5000,
+    url: `${HAGEZI}/popupads-onlydomains.txt`,
+  },
+  {
+    id: 'mineros', nombre: 'NoCoin', horas: 168, minimo: 50,
+    url: `${GITHUB}/hoshsadiq/adblock-nocoin-list/master/hosts.txt`,
+  },
+]);
+
 export const CLAVE_LISTA = 'lista';
-const VIGENCIA = 24 * 60 * 60 * 1000;
-const REINTENTO = 60 * 60 * 1000;
-// Una respuesta con menos entradas o más grande que esto no es la lista esperada.
-const MINIMO = 10000;
+const HORA = 60 * 60 * 1000;
+const REINTENTO = HORA;
 const MAXIMO_BYTES = 60 * 1024 * 1024;
 
 /** Número de 52 bits por dominio: ocupa mucho menos que el texto y las coincidencias falsas son despreciables. */
@@ -27,7 +57,8 @@ export function huella(texto) {
 export function crearIndice(texto) {
   const huellas = [];
   for (const linea of texto.split('\n')) {
-    const nombre = linea.trim().toLowerCase();
+    // Algunas listas usan el formato del archivo hosts: "0.0.0.0 dominio".
+    const nombre = linea.trim().toLowerCase().replace(/^(0\.0\.0\.0|127\.0\.0\.1)\s+/, '');
     if (nombre.length <= 253 && /^[a-z0-9_-]+(\.[a-z0-9_-]+)+$/.test(nombre)) huellas.push(huella(nombre));
   }
   return Float64Array.from(huellas).sort();
@@ -67,66 +98,115 @@ function enAlmacen(modo, accion) {
   });
 }
 
-export const estadoDeLista = async () => (await chrome.storage.local.get(CLAVE_LISTA))[CLAVE_LISTA] ?? { activa: false };
+const claveDeFuente = (f) => f.clave ?? f.id;
 
-async function descargar() {
-  const respuesta = await fetch(URL_LISTA, { credentials: 'omit', referrerPolicy: 'no-referrer', cache: 'no-cache' });
-  if (!respuesta.ok) throw new Error(`La lista respondió ${respuesta.status}`);
+/** { activa, fuentes: { id: { fecha, cantidad } } } */
+export async function estadoDeLista() {
+  const guardado = (await chrome.storage.local.get(CLAVE_LISTA))[CLAVE_LISTA];
+  if (!guardado?.activa) return { activa: false, fuentes: {} };
+  // Hasta la versión 0.1.5 había una sola lista.
+  return {
+    activa: true,
+    fuentes: guardado.fuentes ?? { phishing: { fecha: guardado.fecha, cantidad: guardado.cantidad } },
+  };
+}
+
+async function descargar(fuente) {
+  const respuesta = await fetch(fuente.url, { credentials: 'omit', referrerPolicy: 'no-referrer', cache: 'no-cache' });
+  if (!respuesta.ok) throw new Error(`${fuente.nombre} respondió ${respuesta.status}`);
   const texto = await respuesta.text();
-  if (texto.length > MAXIMO_BYTES) throw new Error('La lista es demasiado grande');
+  if (texto.length > MAXIMO_BYTES) throw new Error(`${fuente.nombre}: la lista es demasiado grande`);
   const indice = crearIndice(texto);
-  if (indice.length < MINIMO) throw new Error('La lista está incompleta');
+  if (indice.length < fuente.minimo) throw new Error(`${fuente.nombre}: la lista está incompleta`);
   return indice;
 }
 
-async function guardar(indice) {
-  await enAlmacen('readwrite', (a) => a.put(indice, 'dominios'));
-  await chrome.storage.local.set({
-    [CLAVE_LISTA]: { activa: true, fecha: new Date().toISOString(), cantidad: indice.length },
-  });
+// Los cambios de estado van en fila: dos descargas que terminan a la vez no pueden pisarse.
+let fila = Promise.resolve();
+const enFila = (tarea) => {
+  const resultado = fila.then(tarea);
+  fila = resultado.catch(() => {});
+  return resultado;
+};
+
+const ultimoFallo = new Map();
+
+/** Descarga las fuentes indicadas y guarda las que respondan. Devuelve las que fallaron. */
+async function traer(fuentes) {
+  const fallidas = [];
+  await Promise.all(fuentes.map(async (fuente) => {
+    try {
+      const indice = await descargar(fuente);
+      await enFila(async () => {
+        // La persona pudo apagar la función mientras se descargaba.
+        const estado = await estadoDeLista();
+        if (!estado.activa) return;
+        await enAlmacen('readwrite', (a) => a.put(indice, claveDeFuente(fuente)));
+        estado.fuentes[fuente.id] = { fecha: new Date().toISOString(), cantidad: indice.length };
+        await chrome.storage.local.set({ [CLAVE_LISTA]: estado });
+      });
+      ultimoFallo.delete(fuente.id);
+    } catch (error) {
+      ultimoFallo.set(fuente.id, Date.now());
+      fallidas.push(fuente.nombre);
+      console.warn('Centinel: no se pudo descargar una lista.', error.message);
+    }
+  }));
+  return fallidas;
 }
 
-/** La persona activa la función: se descarga la lista y queda guardada. */
+/** La persona activa la función o pide actualizar: se descargan todas. Falla solo si no llegó ninguna. */
 export async function activarLista() {
-  await guardar(await descargar());
-  return estadoDeLista();
+  const estado = await estadoDeLista();
+  await chrome.storage.local.set({ [CLAVE_LISTA]: { activa: true, fuentes: estado.fuentes } });
+  const fallidas = await traer(FUENTES);
+  if (fallidas.length === FUENTES.length) throw new Error('No se pudo descargar ninguna lista');
+  return { ...await estadoDeLista(), fallidas };
 }
 
 export async function desactivarLista() {
-  await chrome.storage.local.set({ [CLAVE_LISTA]: { activa: false } });
-  await enAlmacen('readwrite', (a) => a.delete('dominios'));
+  await enFila(async () => {
+    await chrome.storage.local.set({ [CLAVE_LISTA]: { activa: false } });
+    await enAlmacen('readwrite', (a) => a.clear());
+  });
 }
 
 let renovando = null;
-let ultimoFallo = 0;
 
-/** Se renueva solo cuando se usa y ya tiene más de un día: sin tareas programadas. */
+/** Se renuevan solo cuando se usan y ya vencieron: sin tareas programadas. */
 function renovarSiHaceFalta(estado) {
-  if (renovando || Date.now() - Date.parse(estado.fecha) < VIGENCIA || Date.now() - ultimoFallo < REINTENTO) return;
-  renovando = descargar()
-    // La persona pudo apagar la función mientras se descargaba.
-    .then(async (indice) => ((await estadoDeLista()).activa ? guardar(indice) : undefined))
-    .catch((error) => {
-      ultimoFallo = Date.now();
-      console.warn('Centinel: no se pudo renovar la lista.', error.message);
-    })
+  if (renovando) return;
+  const vencidas = FUENTES.filter((f) => {
+    const fecha = estado.fuentes[f.id]?.fecha;
+    return (!fecha || Date.now() - Date.parse(fecha) >= f.horas * HORA)
+      && Date.now() - (ultimoFallo.get(f.id) ?? 0) >= REINTENTO;
+  });
+  if (vencidas.length === 0) return;
+  renovando = traer(vencidas)
+    .catch((error) => console.warn('Centinel: no se pudieron renovar las listas.', error.message))
     .finally(() => { renovando = null; });
 }
 
-let enMemoria = null;
+const enMemoria = new Map();
 
-/** Lista lista para consultar, o null si está apagada. No espera a ninguna descarga. */
+/** Listas listas para consultar, o null si están apagadas. No espera a ninguna descarga. */
 export async function obtenerLista() {
   const estado = await estadoDeLista();
   if (!estado.activa) {
-    enMemoria = null;
+    enMemoria.clear();
     return null;
   }
-  if (enMemoria?.fecha !== estado.fecha) {
-    const indice = await enAlmacen('readonly', (a) => a.get('dominios'));
-    if (!indice) return null;
-    enMemoria = { fecha: estado.fecha, contiene: (nombre) => enIndice(indice, nombre) };
+  const fuentes = {};
+  for (const fuente of FUENTES) {
+    const fecha = estado.fuentes[fuente.id]?.fecha;
+    if (!fecha) continue;
+    if (enMemoria.get(fuente.id)?.fecha !== fecha) {
+      const indice = await enAlmacen('readonly', (a) => a.get(claveDeFuente(fuente)));
+      if (!indice) continue;
+      enMemoria.set(fuente.id, { fecha, contiene: (nombre) => enIndice(indice, nombre) });
+    }
+    fuentes[fuente.id] = enMemoria.get(fuente.id);
   }
   renovarSiHaceFalta(estado);
-  return enMemoria;
+  return { fuentes };
 }
