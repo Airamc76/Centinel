@@ -1,9 +1,16 @@
 {
   "name": "centinel",
   "version": "0.2.0",
+  "description": "Extensión de Chrome contra el phishing que explica por qué algo es peligroso, señal por señal, con MITRE ATT&CK e informe tipo SOC",
   "private": true,
   "type": "module",
   "license": "MIT",
+  "author": "Airam Crespo",
+  "repository": { "type": "git", "url": "git+https://github.com/Airamc76/Centinel.git" },
+  "homepage": "https://github.com/Airamc76/Centinel#readme",
+  "bugs": { "url": "https://github.com/Airamc76/Centinel/issues" },
+  "keywords": ["phishing", "chrome-extension", "manifest-v3", "mitre-attack", "soc", "email-security"],
+  "engines": { "node": ">=22" },
   "scripts": {
     "test": "node --test \"pruebas/**/*.test.js\"",
     "test:navegador": "node --test pruebas/e2e.js pruebas/extension.js pruebas/automatico.js",
