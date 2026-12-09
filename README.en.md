@@ -69,7 +69,7 @@ These numbers have caveats: lists and DNS filters may be fed by the same sources
 - Not an antivirus: it does not scan files or open attachments.
 - It does not read cross-origin frames or text inside images.
 - Email authentication results are read from the header, not re-verified.
-- Gmail reading was tested against a replica of its page structure, not a real account.
+- Gmail reading was tested against a replica of its page structure and on a real message in a Spanish-language Gmail account (December 2026); if Gmail changes its structure, it may stop finding the message.
 - Not yet tested with a screen reader.
 
 ## Tests

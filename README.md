@@ -224,7 +224,7 @@ Cada enlace y el remitente pasan además por los detectores de dirección.
 - No es un antivirus: no analiza archivos, no abre adjuntos y no detecta programas ya instalados.
 - No ve formularios que envían datos solo por JavaScript, marcos de otros dominios ni texto dentro de imágenes.
 - SPF, DKIM y DMARC se leen del encabezado; no se vuelven a comprobar.
-- La vista normal de Gmail no muestra esos resultados, y su lectura depende de la estructura de Gmail. Se probó con una réplica, no con una cuenta real.
+- La vista normal de Gmail no muestra esos resultados, y su lectura depende de la estructura de Gmail. Se probó con una réplica y con un mensaje real en una cuenta de Gmail en español (diciembre de 2026); si Gmail cambia su estructura, puede dejar de encontrarlo.
 - Las frases de engaño se reconocen en español y en inglés, y las marcas protegidas son una lista corta.
 - Las listas públicas pueden tener errores y los sitios nuevos todavía no figuran.
 - La advertencia automática no bloquea y no revisa los cambios posteriores a la carga.

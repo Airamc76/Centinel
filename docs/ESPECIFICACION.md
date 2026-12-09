@@ -180,7 +180,7 @@ ext/
 - **README.md (español) y README.en.md:** qué es, demostración, cómo instalarla, cómo funciona (diagrama), detectores con ATT&CK, privacidad y permisos, métricas, limitaciones, hoja de ruta y licencia (MIT).
 - **docs/DECISIONES.md:** por qué análisis local, por qué funciones puras, por qué estos pesos, qué se descartó y por qué.
 - **docs/DEMO.md:** guion de una demo de 60–90 s: un correo falso analizado señal por señal, con el informe al final. Usar **fixtures propios y marcas ficticias o claramente rotuladas como ejemplo**; nunca phishing real activo en pantalla.
-- **Chrome Web Store:** pendiente; se publicará tras probar Gmail con una cuenta real y un lector de pantalla. Política de privacidad en `docs/PRIVACIDAD.md`. Para la tienda **no** se usa el campo `"key"` del manifest.
+- **Chrome Web Store:** pendiente; se publicará tras probar el panel con un lector de pantalla. Política de privacidad en `docs/PRIVACIDAD.md`. Para la tienda **no** se usa el campo `"key"` del manifest.
 
 ## 10. Criterios de terminado de la v0.1
 - [x] Carga sin errores en Chrome; permisos justificados en docs/PERMISOS.md.

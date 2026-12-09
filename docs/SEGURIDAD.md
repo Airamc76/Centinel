@@ -47,7 +47,7 @@ Los hallazgos 4, 5, 6 y 8 se detectaron en funciones nuevas, antes de publicarla
 - El veredicto y la evidencia, incluidos remitente y asunto de un correo, quedan en la memoria de sesión del navegador hasta cambiar de página, cerrar la pestaña o cerrar el navegador.
 
 ## Sin verificar
-La lectura de Gmail se probó con una réplica de su estructura, no con una cuenta real. Tampoco se probaron el diálogo de permisos de Chrome ni un lector de pantalla.
+La lectura de Gmail se probó con una réplica de su estructura y con un mensaje real en una sola cuenta, con la interfaz en español (diciembre de 2026). No se probaron otros idiomas ni otras vistas de Gmail, el diálogo de permisos de Chrome ni un lector de pantalla.
 
 ## Cómo reportar un problema
 Ver [SECURITY.md](../SECURITY.md).
