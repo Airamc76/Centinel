@@ -284,25 +284,3 @@ export function detectarTextoVsDestino({ texto, href }, datos) {
     categoria: 'url',
   })];
 }
-
-/** `cadena` = URLs recorridas en orden, empezando por la original. */
-export function detectarRedirecciones(cadena, datos) {
-  if (cadena.length < 2) return [];
-  const saltos = cadena.length - 1;
-  const dominios = new Set(cadena.map((href) => {
-    const u = descomponerURL(href, datos.listaSufijos);
-    if (!u) return null;
-    const dominio = u.dominioRegistrado ?? u.host;
-    return marcaDe(dominio, datos.marcas)?.nombre ?? dominio;
-  }).filter(Boolean));
-  if (saltos <= 3 && dominios.size < 3) return [];
-
-  return [senal('redirecciones-encadenadas', {
-    titulo: 'El enlace salta por varias direcciones',
-    explicacion: 'Encadenar redirecciones sirve para esconder el destino y esquivar filtros.',
-    evidencia: { saltos, cadena },
-    confianza: 'media',
-    attack: ['T1608.005'],
-    categoria: 'url',
-  })];
-}

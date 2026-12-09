@@ -117,7 +117,6 @@ JavaScript plano, sin framework ni bundler y sin dependencias en ejecución. Los
 | arroba-en-url | `@` para disfrazar el destino | 20 | T1036 |
 | pide-datos-sensibles | Tarjeta, CVV, token o frase semilla | 20 | T1056.003 |
 | ip-como-host | IP en lugar de dominio | 15 | T1583 |
-| redirecciones-encadenadas | Muchos saltos entre dominios (falta conectarla) | 10 | T1608.005 |
 | favicon-ajeno | Ícono tomado de una marca | 10 | T1036 |
 | codigo-ofuscado | Código disfrazado | 10 | T1027 |
 | iframe-invisible | Contenido oculto de un tercero | 10 | T1189 |
@@ -257,6 +256,7 @@ Incluyen entradas armadas para trabar o engañar al análisis. Para repetir la m
 - Lectura de correo en otros proveedores web.
 - Revisión con lector de pantalla.
 - Más marcas protegidas, contrastadas con fuentes oficiales.
+- Detección de cadenas de redirecciones: hoy no se siguen.
 
 ## Documentación
 [Especificación](docs/ESPECIFICACION.md) · [Decisiones](docs/DECISIONES.md) · [Permisos](docs/PERMISOS.md) · [Fuentes de inteligencia](docs/FUENTES.md) · [Privacidad](docs/PRIVACIDAD.md) · [Seguridad](docs/SEGURIDAD.md) · [Recursos de terceros](ATRIBUCIONES.md)

@@ -11,7 +11,6 @@ export const PESOS = Object.freeze({
   'ip-como-host': 15,
   'arroba-en-url': 20,
   'acortador': 5,
-  'redirecciones-encadenadas': 10,
   'texto-vs-destino': 25,
   // Reputación (solo si la persona activa las listas)
   'en-lista-de-malware': 55,

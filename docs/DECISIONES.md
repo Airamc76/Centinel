@@ -111,3 +111,6 @@ Muestra de ajuste de 5.000 y 5.000, alerta desde "Bajo": la exhaustividad pasó 
 
 ## 2026-12-04 · Revisión de seguridad
 Hallazgos, correcciones y riesgos que quedan en [SEGURIDAD.md](SEGURIDAD.md).
+
+## 2026-12-09 · Se retira el detector de redirecciones encadenadas
+Existía como función con sus pruebas, pero ninguna parte de la extensión le entregaba una cadena de redirecciones: Centinel no las sigue. Se quitó para que el README y el código digan lo mismo; queda en el historial de git. Detectarlas es parte de la hoja de ruta.

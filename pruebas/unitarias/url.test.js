@@ -1,7 +1,7 @@
 // Las direcciones de estas pruebas son inventadas y nunca se visitan.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { detectarRedirecciones, detectarTextoVsDestino, detectarURL } from '../../ext/src/detectores/url.js';
+import { detectarTextoVsDestino, detectarURL } from '../../ext/src/detectores/url.js';
 import { datos } from './datos.js';
 
 const ids = (url) => detectarURL(url, datos).map((s) => s.id);
@@ -103,13 +103,4 @@ test('texto y destino coherentes o sin dominio no generan señal', () => {
     { texto: 'main.rs', href: 'https://ejemplo.com/' },
   ];
   for (const c of casos) assert.deepEqual(detectarTextoVsDestino(c, datos), [], c.texto);
-});
-
-test('detecta redirecciones encadenadas', () => {
-  const cadena = ['https://bit.ly/x', 'https://uno-ejemplo.com/', 'https://dos-ejemplo.com/'];
-  assert.equal(detectarRedirecciones(cadena, datos)[0].id, 'redirecciones-encadenadas');
-});
-
-test('una redirección normal no genera señal', () => {
-  assert.deepEqual(detectarRedirecciones(['http://paypal.com/', 'https://www.paypal.com/'], datos), []);
 });
