@@ -85,7 +85,9 @@ async function conmutar(encender, nombre = 'Analizar cada página al abrirla') {
   panel.on('pageerror', (e) => fallos.push(e.message));
   await panel.goto(`chrome-extension://${idExtension}/panel.html`);
   const interruptor = panel.getByRole('switch', { name: nombre });
-  assert.equal(await interruptor.isChecked(), !encender);
+  // El panel lee el estado guardado de forma asíncrona: en un equipo lento el interruptor aparece
+  // apagado un instante aunque esté activado. Se espera a que refleje el estado antes de comprobarlo.
+  await esperar(() => interruptor.isChecked(), (marcado) => marcado === !encender, 'el interruptor no mostró su estado inicial');
   await interruptor.focus();
   await panel.keyboard.press('Space');
   await panel.getByText(encender ? /^Activado/ : /^Desactivado/).waitFor();
