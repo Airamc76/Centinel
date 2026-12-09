@@ -17,8 +17,3 @@ Todo con material propio: dominios de ejemplo y páginas que solo imitan el text
 | 0:52 | **Copiar informe** y pegarlo en un documento | Tabla de señales, indicadores desarmados y acciones para la persona y para el equipo. |
 | 1:08 | Correo normal | "Sin señales de riesgo no significa seguro: lo dice así." |
 | 1:18 | Opciones del panel | "Todo corre en el navegador, sin claves. Lo que sale está apagado por defecto." |
-
-## Preguntas probables en una entrevista
-- **¿Cuánto detecta?** Responder con las tablas del README y sus límites; no redondear a favor.
-- **¿Por qué no usa IA ni una API de pago?** Una clave dentro de una extensión publicada se puede extraer, y el envío de contenido rompería la privacidad. Ver [DECISIONES.md](DECISIONES.md).
-- **¿Qué fallos de seguridad tenía?** Ver [SEGURIDAD.md](SEGURIDAD.md): cada hallazgo tiene su prueba.

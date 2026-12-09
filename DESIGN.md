@@ -1,7 +1,7 @@
 # DESIGN.md — Centinel
 
-> Hereda de ~/.claude/DESIGN.md (calidad, accesibilidad, proceso, checklist).
-> Este archivo define solo la identidad. Ante conflicto sin excepción declarada, gana el global.
+> Las reglas de calidad (accesibilidad WCAG 2.2 AA, proceso, motion y checklist) valen para todo el proyecto.
+> Este archivo define solo la identidad. Ante conflicto sin excepción declarada, gana la regla de calidad.
 
 ## Identidad
 Nombre / marca:              Centinel

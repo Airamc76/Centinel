@@ -249,7 +249,7 @@ npm run test:navegador            # análisis y extensión instalada en Chromium
 npm run vista                     # panel en cualquier estado: http://localhost:4173/?estado=critico
 ```
 
-Incluyen entradas armadas para trabar o engañar al análisis. Para repetir la medición, deja `phishing.txt` y `legitimas.csv` en `datos/feeds-descargados/`, ejecuta `npm run listas` y luego `npm run medir -- 7 5000`. Solo lee texto: no visita ninguna dirección.
+Incluyen entradas armadas para trabar o engañar al análisis. Para repetir la medición, crea `datos/feeds-descargados/`, deja `phishing.txt` y `legitimas.csv` en `datos/feeds-descargados/`, ejecuta `npm run listas` y luego `npm run medir -- 7 5000`. Solo lee texto: no visita ninguna dirección.
 
 ## Hoja de ruta
 - Publicación en la Chrome Web Store.
