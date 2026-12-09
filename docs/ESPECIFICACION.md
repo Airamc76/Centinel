@@ -1,6 +1,6 @@
 # Centinel — especificación
 
-Versión del documento: 2026-12-04 · Autor del proyecto: Airam Crespo
+Versión del documento: 2026-12-09 · Autor del proyecto: Airam Crespo
 
 ## 1. Objetivo y público
 - **Usuario:** cualquier persona que navega o lee correo, y analistas que necesitan documentar un caso.
@@ -18,7 +18,7 @@ Versión del documento: 2026-12-04 · Autor del proyecto: Airam Crespo
 - Puntaje 0–100, nivel (Sin señales / Bajo / Medio / Alto / Crítico) y solidez de la evidencia.
 - Lista de señales con: título, explicación en lenguaje simple, evidencia exacta (el fragmento, la URL, el valor), peso y técnica ATT&CK.
 - "Analizar enlace" desde el menú contextual (clic derecho sobre un enlace) sin abrirlo.
-- Opciones: activar o desactivar consultas externas, lista de dominios de confianza propios.
+- Opciones, todas apagadas al instalar: análisis de cada página al abrirla, listas públicas de amenazas y consultas en línea.
 
 ### v0.2 — Correos e informe
 - Con un mensaje abierto en Gmail, el ícono lo analiza desde la pantalla, sin descargarlo.
@@ -28,9 +28,9 @@ Versión del documento: 2026-12-04 · Autor del proyecto: Airam Crespo
 - Sitios de confianza para corregir falsas alarmas.
 - No se lee la bandeja completa: solo el correo que la persona abre o entrega.
 
-### v0.3 — Métricas
-- Matriz ATT&CK de las señales detectadas.
-- Script de medición con resultados publicados en el README (sección 6).
+### Métricas (hechas junto con la v0.2)
+- Matriz de técnicas ATT&CK de las señales detectadas, dentro del informe.
+- Scripts de medición (`npm run medir`, `npm run listas`, `npm run medir:linea`) con resultados publicados en el README (sección 6).
 
 ### Después (ideas, sin compromiso)
 - Historial local de análisis con búsqueda.
@@ -46,7 +46,7 @@ Cada detector es una **función pura** que recibe datos ya extraídos y devuelve
   id: 'formulario-credenciales-externo',
   titulo: 'El formulario envía tu contraseña a otro dominio',
   explicacion: 'Esta página pide contraseña, pero los datos se mandan a un dominio distinto del que ves en la barra.',
-  evidencia: { accion: 'https://colector.xyz/p.php', dominioPagina: 'mercadolibre-ayuda.com' },
+  evidencia: { accion: 'https://colector.xyz/p.php', dominioPagina: 'aurora-ayuda.example' },
   peso: 35,                      // aporte al puntaje
   confianza: 'alta',             // alta | media | baja
   attack: ['T1566.002', 'T1056.003'],
@@ -77,8 +77,7 @@ Cada detector es una **función pura** que recibe datos ya extraídos y devuelve
 | tld-riesgo | TLD de `datos/tld-riesgo.json` | 5 | — |
 | ip-como-host | la URL usa una IP en vez de un dominio | 15 | T1583 |
 | arroba-en-url | `@` antes del host para disfrazar el destino real | 20 | T1036 |
-| acortador | acortador de URLs; se sigue la cadena de redirecciones sin cookies | 5 | T1608.005 |
-| redirecciones-encadenadas | más de 3 saltos o saltos entre dominios no relacionados | 10 | T1608.005 |
+| acortador | acortador de URLs (no se sigue la cadena de redirecciones) | 5 | T1608.005 |
 | dominio-nuevo | dominio registrado hace menos de 30 días (consulta RDAP, opcional) | 20 | T1583.001 |
 | bloqueado-por-dns | el DNS de seguridad de Cloudflare bloquea el nombre (consulta opcional) | 60 | T1566.002 |
 | en-lista-de-phishing | figura en la lista de Phishing.Database descargada (opcional) | 55 | T1566.002 |
@@ -91,13 +90,12 @@ Cada detector es una **función pura** que recibe datos ya extraídos y devuelve
 | cebo-de-notificaciones | pide pulsar "Permitir" para continuar | 30 | T1204 |
 | minero-de-criptomonedas | minería en el navegador | 30 | T1496.001 |
 | falsa-actualizacion | actualización del navegador ofrecida como archivo | 25 | T1189 |
-| certificado-nuevo | primer certificado emitido hace menos de 7 días (consulta crt.sh, opcional) | 10 | T1588.004 |
 | texto-vs-destino | el texto del enlace muestra un dominio y el href lleva a otro | 25 | T1566.002 |
 | combosquatting | nombre de marca combinado con otras palabras en el dominio registrado | 25 | T1583.001, T1036 |
 | alojamiento-gratuito | sitio en un servicio donde cualquiera puede publicar | 5 | T1583.006 |
 | dominio-internacional | punycode legítimo, sin mezcla de alfabetos ni imitación | 5 | — |
 
-Para obtener el "dominio registrado" se usa la **Public Suffix List** (incluida como archivo local en `datos/`), no un recorte ingenuo por puntos.
+Para obtener el "dominio registrado" se usa la **Public Suffix List** (incluida como archivo local en `ext/datos/`), no un recorte ingenuo por puntos.
 
 ### 3.3 Correo
 | id | Qué detecta | Peso | ATT&CK |
@@ -120,7 +118,7 @@ Además se aplican los detectores de dirección sobre el remitente y sobre cada 
 - **DNS de seguridad de Cloudflare** y **RDAP** (antigüedad del dominio). Ninguno pide clave. **crt.sh** (`certificado-nuevo`) quedó fuera porque no respondía de forma fiable.
 - Al DNS se envía el nombre del sitio y a RDAP el dominio registrado; nunca la dirección completa.
 - Antes de implementar cada una, revisar sus términos de uso y sus límites, y documentarlos en `docs/PERMISOS.md`. Si un servicio falla, el análisis local sigue y se indica "consulta externa no disponible".
-- Las respuestas se guardan en caché local con vencimiento (24 h) para no repetir consultas.
+- Las respuestas se guardan en caché local con vencimiento (1 h el DNS y 24 h RDAP) para no repetir consultas.
 
 ## 4. Puntaje
 - `puntaje = min(100, suma de pesos)`, con un tope por categoría para que muchas señales débiles no igualen una fuerte.
@@ -175,19 +173,20 @@ ext/
 ## 8. Interfaz
 - **Panel lateral:** encabezado con veredicto grande (texto, ícono y color), puntaje y solidez de la evidencia; debajo, señales ordenadas por peso, cada una desplegable con explicación, evidencia y ATT&CK (con enlace a attack.mitre.org).
 - **Estados:** sin analizar, analizando (esqueleto), sin señales, con señales, error, página no analizable (chrome://, Web Store, PDF).
-- **Dirección estética sugerida:** "consola de analista" sobria pero viva: superficie oscura cálida o clara a elección del paso 0 del DESIGN.md, una tipografía mono para la evidencia y los IOC, y el nivel de riesgo como protagonista. Evitar el cliché hacker (verde sobre negro, fuentes de terminal en todo, efectos glitch).
+- **Dirección estética:** "Ficha de incidente", utilitaria y editorial, con tema claro y oscuro según el sistema, una tipografía mono solo para la evidencia y los IOC, y el nivel de riesgo como protagonista. Sin el cliché hacker (verde sobre negro, fuentes de terminal en todo, efectos glitch). Detalle en [DESIGN.md](../DESIGN.md).
 - Motion "vivo": el medidor de puntaje se llena hasta su valor, las señales entran escalonadas y el ícono del escudo reacciona al terminar el análisis.
 
 ## 9. Documentación y publicación
 - **README.md (español) y README.en.md:** qué es, demostración, cómo instalarla, cómo funciona (diagrama), detectores con ATT&CK, privacidad y permisos, métricas, limitaciones, hoja de ruta y licencia (MIT).
 - **docs/DECISIONES.md:** por qué análisis local, por qué funciones puras, por qué estos pesos, qué se descartó y por qué.
 - **docs/DEMO.md:** guion de una demo de 60–90 s: un correo falso analizado señal por señal, con el informe al final. Usar **fixtures propios y marcas ficticias o claramente rotuladas como ejemplo**; nunca phishing real activo en pantalla.
-- **Chrome Web Store:** publicación pública cuando la v0.1 esté estable. Política de privacidad en `docs/PRIVACIDAD.md`. Para la tienda **no** se usa el campo `"key"` del manifest.
+- **Chrome Web Store:** pendiente; se publicará tras probar Gmail con una cuenta real y un lector de pantalla. Política de privacidad en `docs/PRIVACIDAD.md`. Para la tienda **no** se usa el campo `"key"` del manifest.
 
 ## 10. Criterios de terminado de la v0.1
 - [x] Carga sin errores en Chrome; permisos justificados en docs/PERMISOS.md.
 - [x] Al menos 12 detectores de página y URL con pruebas unitarias que pasan.
 - [x] Fixtures: 10 páginas de phishing simuladas (marcas ficticias) y 10 legítimas; ninguna legítima por encima de "Bajo".
-- [ ] Panel accesible (teclado, lector de pantalla, contraste AA) y `design-verify.js` sin fallas.
+- [x] Panel con teclado, contraste AA y `design-verify.js` sin fallas.
+- [ ] Prueba del panel con un lector de pantalla.
 - [x] README con demostración y sección de privacidad.
-- [ ] Cambios registrados en commits de git y decisiones al día.
+- [x] Cambios registrados en commits de git y decisiones al día.
