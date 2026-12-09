@@ -82,3 +82,5 @@ npm run practica      # safe practice pages at http://localhost:4200/
 ```
 
 Author: **Airam Crespo** · [MIT](LICENSE) license
+
+Built with AI assistance (Claude, by Anthropic), as the commit history shows. Airam set the scope and the privacy and security rules, and reviewed and tested the result.

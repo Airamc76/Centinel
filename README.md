@@ -264,3 +264,5 @@ Incluyen entradas armadas para trabar o engañar al análisis. Para repetir la m
 ---
 
 Autor: **Airam Crespo** · Licencia [MIT](LICENSE)
+
+Desarrollado con asistencia de IA (Claude, de Anthropic), lo que consta en el historial de commits. Airam definió el alcance y las reglas de privacidad y seguridad, y revisó y probó el resultado.
