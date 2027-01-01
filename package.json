@@ -21,6 +21,6 @@
     "medir:linea": "node pruebas/medir-linea.js"
   },
   "devDependencies": {
-    "playwright": "^1.65.2"
+    "playwright": "^1.66.1"
   }
 }
